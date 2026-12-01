@@ -7,6 +7,14 @@ server {
     listen [::]:${PORT};
     server_name _;
 
+    # Oculta a versão do Nginx nos headers de resposta
+    server_tokens off;
+
+    # Headers básicos de segurança
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
     access_log /dev/stdout;
     error_log /dev/stderr;
 
@@ -17,6 +25,63 @@ server {
         access_log off;
         add_header Content-Type text/plain;
         return 200 "healthy\n";
+    }
+
+    # ==========================
+    # 🔸 ROTAS DE API (Proxy)
+    # ^~ impede que as regras regex de bloqueio abaixo afetem a API
+    # ==========================
+    location ^~ /api/ {
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Suporte a WebSockets
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "Upgrade";
+
+        # Proxy para o backend (CORS gerenciado pelo Spring Security)
+        proxy_pass http://${BACKEND_URL}:8080/api/;
+
+        proxy_connect_timeout 60s;
+        proxy_send_timeout 86400s;
+        proxy_read_timeout 86400s;
+    }
+
+    # ==========================
+    # 🛡️ BLOQUEIO DE SCANNERS E BOTS
+    # ==========================
+
+    # 1. Arquivos e pastas ocultas (.env, .git, .ssh, .npmrc, .htaccess, etc.)
+    location ~ /\.(?!well-known) {
+        access_log off;
+        return 404;
+    }
+
+    # 2. Extensões que o frontend Angular nunca utiliza
+    location ~* \.(php|env|yml|yaml|key|pem|log|sql|bak|ini|plist|enc|git|svn|db)$ {
+        access_log off;
+        return 404;
+    }
+
+    # 3. Arquivos sensíveis comuns buscados por bots
+    location ~* /(id_rsa|Jenkinsfile|CHANGELOG|credentials\.json|service-account\.json|google-services\.json|firebase\.json|database\.json|context\.xml|crossdomain\.xml)$ {
+        access_log off;
+        return 404;
+    }
+
+    # 4. Rotas clássicas de varredura (WordPress, bancos, painéis)
+    location ~* ^/(wp-admin|wp-login|wp-content|wp-includes|xmlrpc|phpmyadmin|pma|myadmin|dbadmin|phppgadmin|pgadmin|adminer|mongo-express|redis-commander|jenkins|manager|host-manager|jmx-console|web-console|admin-console|solr|grafana|kibana|prometheus|_prometheus|_cat|_cluster|_nodes|typo3|typo3conf|administrator|storage|bootstrap|sites|logs|log|job|script)(/|$) {
+        access_log off;
+        return 404;
+    }
+
+    # 5. Varredura de portas no path (ex: /:5432, /:6379)
+    location ~ ^/:[0-9]+$ {
+        access_log off;
+        return 404;
     }
 
     # ==========================
@@ -32,45 +97,5 @@ server {
             expires 1y;
             add_header Cache-Control "public, immutable";
         }
-    }
-
-    # ==========================
-    # 🔸 ROTAS DE API (Proxy)
-    # ==========================
-    location /api/ {
-        # --- Headers de Proxy ---
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-
-        # ---> AS 3 LINHAS MÁGICAS PARA O WEBSOCKET FUNCIONAR <---
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "Upgrade";
-
-        # --- CORS (opcional, se o backend não configurar) ---
-        add_header 'Access-Control-Allow-Origin' "$http_origin" always;
-        add_header 'Access-Control-Allow-Methods' 'GET, POST, OPTIONS, PUT, DELETE' always;
-        add_header 'Access-Control-Allow-Headers' 'Authorization,Content-Type' always;
-        add_header 'Access-Control-Allow-Credentials' 'true' always;
-
-        if ($request_method = 'OPTIONS') {
-            add_header 'Access-Control-Allow-Origin' "$http_origin";
-            add_header 'Access-Control-Allow-Methods' 'GET, POST, OPTIONS, PUT, DELETE';
-            add_header 'Access-Control-Allow-Headers' 'Authorization,Content-Type';
-            add_header 'Access-Control-Max-Age' 1728000;
-            add_header 'Content-Type' 'text/plain; charset=utf-8';
-            add_header 'Content-Length' 0;
-            return 204;
-        }
-
-        # Proxy para o backend
-        proxy_pass http://${BACKEND_URL}:8080/api/;
-
-        # Timeouts (pode aumentar para WebSockets não caírem à toa)
-        proxy_connect_timeout 60s;
-        proxy_send_timeout 86400s; # Deixa o WebSocket aberto por mais tempo
-        proxy_read_timeout 86400s;
     }
 }
