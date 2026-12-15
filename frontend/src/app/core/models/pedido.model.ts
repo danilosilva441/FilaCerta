@@ -23,19 +23,29 @@ export interface ItemPedidoResponse {
   observacaoItem?: string;
 }
 
+export type FormaPagamento = 'PIX' | 'CARTAO' | 'DINHEIRO' | 'NAO_INFORMADO';
+export type StatusPagamento = 'AGUARDANDO' | 'PARCIAL' | 'PAGO';
+
 export interface PedidoResponse {
   id: number;
   numero: number;
   nomeCliente: string;
   tipo: 'COMER_AQUI' | 'LEVAR' | string;
   status: string;
-  statusPagamento: 'AGUARDANDO' | 'PAGO' | string;
-  formaPagamento?: 'PIX' | 'CARTAO' | 'DINHEIRO' | 'NAO_INFORMADO' | string;
+  statusPagamento: StatusPagamento | string;
+  formaPagamento?: FormaPagamento | string;
   metodoPagamento?: 'PIX' | 'CARTAO_CREDITO' | 'CARTAO_DEBITO' | 'DINHEIRO' | string;
   valorTotal: number;
+  valorPago: number;
+  valorPendente: number;
   dataHoraPedido: string;
   codigoAcompanhamento: string;
   itens: ItemPedidoResponse[];
+}
+
+export interface RegistrarPagamentoRequest {
+  valor: number;
+  formaPagamento: FormaPagamento;
 }
 
 export interface AtualizarPedidoRequest {

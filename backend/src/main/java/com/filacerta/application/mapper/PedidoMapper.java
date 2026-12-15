@@ -34,10 +34,13 @@ public class PedidoMapper {
                 .statusPagamento(pedido.getStatusPagamento())
                 .formaPagamento(formaPag)
                 .valorTotal(pedido.getValorTotal())
+                .valorPago(pedido.getValorPago())
+                .valorPendente(pedido.getValorPendente())
                 .dataHoraPedido(pedido.getDataHoraPedido())
-                .codigoAcompanhamento(pedido.getCodigoAcompanhamento()) 
+                .codigoAcompanhamento(pedido.getCodigoAcompanhamento())
                 .itens(itensResponse)
                 .build();
+
     }
 
     private static ItemPedidoResponse toItemResponse(ItemPedido item) {

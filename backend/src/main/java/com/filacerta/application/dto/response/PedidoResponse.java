@@ -24,6 +24,9 @@ public class PedidoResponse {
     private LocalDateTime dataHoraPedido;
     private List<ItemPedidoResponse> itens;
     private String codigoAcompanhamento;
+    private BigDecimal valorPago;
+    private BigDecimal valorPendente;
+
     
  // Adicione o campo:
     private String formaPagamento;

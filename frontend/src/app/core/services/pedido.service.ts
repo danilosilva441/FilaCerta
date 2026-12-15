@@ -1,7 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AtualizarPedidoRequest, CriarPedidoRequest, PedidoResponse } from '../models/pedido.model';
+import {
+  AtualizarPedidoRequest,
+  CriarPedidoRequest,
+  PedidoResponse,
+  RegistrarPagamentoRequest,
+} from '../models/pedido.model';
 import { environment } from '../../../environments/environment';
 
 @Injectable({
@@ -39,5 +44,12 @@ export class PedidoService {
 
   atualizarStatusItem(pedidoId: number, itemId: number, status: string): Observable<any> {
     return this.http.patch(`${this.apiUrl}/${pedidoId}/itens/${itemId}/status`, { status });
+  }
+
+  registrarPagamento(
+    pedidoId: number,
+    request: RegistrarPagamentoRequest,
+  ): Observable<PedidoResponse> {
+    return this.http.post<PedidoResponse>(`${this.apiUrl}/${pedidoId}/pagamentos`, request);
   }
 }

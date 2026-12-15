@@ -154,9 +154,13 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
     this.pedido.set(pedido);
     this.statusMensagem.set(MENSAGENS[pedido.status] ?? 'Aguarde...');
 
-    // Pagamento acabou de ser confirmado
-    if (anterior?.statusPagamento === 'AGUARDANDO' && pedido.statusPagamento === 'PAGO') {
-      console.log('💰 Pagamento confirmado pelo caixa!');
+    // Toca o alerta ao confirmar pagamento total, parcial ou quitação de acréscimo
+    const recebeuPagamentoNovo =
+      anterior != null &&
+      ((pedido.valorPago ?? 0) > (anterior.valorPago ?? 0) ||
+        (anterior.statusPagamento !== 'PAGO' && pedido.statusPagamento === 'PAGO'));
+
+    if (recebeuPagamentoNovo) {
       this.tocarAlerta();
     }
 
@@ -173,6 +177,7 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
     // ---> NOVA REGRA: LIMPA O APARELHO SE O PEDIDO ACABOU <---
     if (pedido.status === 'ENTREGUE' || pedido.status === 'CANCELADO') {
       localStorage.removeItem('filacerta_pedido_ativo');
+      sessionStorage.removeItem('filacerta_modo_acrescimo');
     }
   }
 
@@ -275,11 +280,10 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
   }
 
   fazerNovoPedido(): void {
-    // Apaga absolutamente tudo do pedido antigo
     localStorage.removeItem('filacerta_pedido_ativo');
     sessionStorage.removeItem('filacerta_modo_edicao');
+    sessionStorage.removeItem('filacerta_modo_acrescimo');
 
-    // Redireciona para um cardápio limpo
     void this.router.navigate(['/cliente/cardapio']);
   }
 

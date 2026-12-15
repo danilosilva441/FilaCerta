@@ -112,12 +112,48 @@ public class Pedido {
 	public void setFormaPagamento(FormaPagamento formaPagamento) {
 		this.formaPagamento = formaPagamento;
 	}
+	
+    @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
+    @Builder.Default
+    private List<PagamentoPedido> pagamentos = new ArrayList<>();
 
+    @SuppressWarnings("null")
 	public void calcularValorTotal() {
-		this.valorTotal = itens.stream()
-				.map(item -> item.getPrecoUnitario().multiply(BigDecimal.valueOf(item.getQuantidade())))
-				.reduce(BigDecimal.ZERO, BigDecimal::add);
-	}
+        this.valorTotal = itens.stream()
+                .filter(item -> item.getStatus() != StatusItemPedido.CANCELADO)
+                .map(item -> item.getPrecoUnitario().multiply(BigDecimal.valueOf(item.getQuantidade())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    @SuppressWarnings("null")
+	public BigDecimal getValorPago() {
+        if (pagamentos == null || pagamentos.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        return pagamentos.stream()
+                .map(PagamentoPedido::getValor)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal getValorPendente() {
+        BigDecimal total = this.valorTotal != null ? this.valorTotal : BigDecimal.ZERO;
+        BigDecimal pendente = total.subtract(getValorPago());
+        return pendente.compareTo(BigDecimal.ZERO) > 0 ? pendente : BigDecimal.ZERO;
+    }
+
+    public void recalcularStatusPagamento() {
+        BigDecimal pago = getValorPago();
+        BigDecimal total = this.valorTotal != null ? this.valorTotal : BigDecimal.ZERO;
+
+        if (pago.compareTo(BigDecimal.ZERO) <= 0) {
+            this.statusPagamento = StatusPagamento.AGUARDANDO;
+        } else if (pago.compareTo(total) < 0) {
+            this.statusPagamento = StatusPagamento.PARCIAL;
+        } else {
+            this.statusPagamento = StatusPagamento.PAGO;
+        }
+    }
 
 	public boolean todosItensProntos() {
         if (itens == null || itens.isEmpty()) return false;

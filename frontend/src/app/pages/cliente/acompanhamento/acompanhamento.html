@@ -254,7 +254,7 @@
 
     <!-- -------- TOTAL + PAGAMENTO (unificado) -------- -->
     <section
-      class="acompanhamento-resumo-financeiro"
+      class="acompanhamento-resumo-financeiro flex-wrap"
       [class.acompanhamento-resumo-cancelado]="isCancelado()"
       [class.acompanhamento-resumo-ok]="
         !isCancelado() && (p.statusPagamento === 'PAGO' || p.status === 'ENTREGUE')
@@ -273,7 +273,7 @@
       @if (!isCancelado()) {
         <div class="acompanhamento-resumo-col acompanhamento-resumo-col-right">
           <p class="acompanhamento-resumo-forma">
-            {{ p.formaPagamento }}
+            {{ p.formaPagamento === 'NAO_INFORMADO' ? 'Pagar no balcão' : p.formaPagamento }}
           </p>
 
           <p
@@ -301,6 +301,22 @@
                 <polyline points="22 4 12 14.01 9 11.01"></polyline>
               </svg>
               Pago
+            } @else if (p.statusPagamento === 'PARCIAL') {
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="w-3.5 h-3.5"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              Pago parcial
             } @else {
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -319,6 +335,25 @@
               Pendente
             }
           </p>
+        </div>
+      }
+
+      <!-- Faixa inferior: exibida apenas quando houver pagamento parcial (ex: R$ 20 pagos + R$ 16 de acréscimo) -->
+      @if (!isCancelado() && p.status !== 'ENTREGUE' && p.statusPagamento === 'PARCIAL') {
+        <div
+          class="w-full col-span-full mt-3 pt-3 border-t border-amber-200/80 flex items-center justify-between gap-3 text-xs sm:text-sm"
+        >
+          <div class="flex flex-col">
+            <span class="text-gray-500 font-medium">Já pago</span>
+            <span class="font-bold text-emerald-700"> R$ {{ p.valorPago | number: '1.2-2' }} </span>
+          </div>
+
+          <div class="flex flex-col text-right">
+            <span class="text-amber-800 font-medium">Falta pagar</span>
+            <span class="text-base font-black text-amber-700">
+              R$ {{ p.valorPendente | number: '1.2-2' }}
+            </span>
+          </div>
         </div>
       }
     </section>

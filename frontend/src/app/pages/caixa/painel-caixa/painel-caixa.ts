@@ -20,7 +20,7 @@ import { CaixaService } from '../../../core/services/caixa.service';
 import { PedidoService } from '../../../core/services/pedido.service';
 import { ModalService } from '../../../core/services/modal.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { PedidoResponse } from '../../../core/models/pedido.model';
+import { PedidoResponse, FormaPagamento } from '../../../core/models/pedido.model';
 import { WebsocketService } from '../../../core/services/websocket.service';
 
 interface ResumoCaixa {
@@ -70,6 +70,10 @@ export class PainelCaixaComponent implements OnInit, OnDestroy {
   readonly pedidosBalcao = signal<PedidoResponse[]>([]);
   readonly valorAbertura = signal<number>(0);
   readonly isProcessando = signal<boolean>(false);
+  // Controle do modal de recebimento (parcial ou total)
+  readonly pedidoParaPagamento = signal<PedidoResponse | null>(null);
+  readonly valorPagamentoModal = signal<number>(0);
+  readonly formaPagamentoModal = signal<FormaPagamento>('PIX');
 
   // ====== Computed ======
   readonly isAberto = computed(() => this.estadoTela() === 'ABERTO');
@@ -205,7 +209,10 @@ export class PainelCaixaComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           console.error('Erro ao fechar caixa', err);
-          this.notificationService.erro('Erro', 'Não foi possível fechar o caixa.');
+          this.notificationService.erro(
+            'Fechamento bloqueado',
+            this.extrairMensagemErro(err, 'Não foi possível fechar o caixa.'),
+          );
         },
       });
   }
@@ -256,6 +263,75 @@ export class PainelCaixaComponent implements OnInit, OnDestroy {
         error: () =>
           this.notificationService.erro('Erro', 'Não foi possível confirmar o pagamento.'),
       });
+  }
+
+  abrirModalPagamento(pedido: PedidoResponse): void {
+    const formaAtual = this.obterFormaPagamento(pedido);
+    this.pedidoParaPagamento.set(pedido);
+    this.valorPagamentoModal.set(pedido.valorPendente);
+    this.formaPagamentoModal.set(formaAtual === 'NAO_INFORMADO' ? 'PIX' : formaAtual);
+  }
+
+  fecharModalPagamento(): void {
+    this.pedidoParaPagamento.set(null);
+  }
+
+  confirmarRegistroPagamento(): void {
+    const pedido = this.pedidoParaPagamento();
+    if (!pedido || this.isProcessando()) return;
+
+    const valor = Number(this.valorPagamentoModal());
+    if (!valor || valor <= 0) {
+      this.notificationService.erro('Valor inválido', 'Informe um valor maior que zero.');
+      return;
+    }
+
+    this.isProcessando.set(true);
+
+    this.pedidoService
+      .registrarPagamento(pedido.id, {
+        valor,
+        formaPagamento: this.formaPagamentoModal(),
+      })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isProcessando.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.notificationService.sucesso(
+            'Pagamento registrado',
+            `R$ ${valor.toFixed(2)} lançado no caixa.`,
+          );
+          this.fecharModalPagamento();
+          this.carregarPedidosBalcao();
+          this.carregarResumoAtual();
+        },
+        error: (err) => {
+          this.notificationService.erro(
+            'Pagamento não registrado',
+            this.extrairMensagemErro(err, 'Não foi possível registrar o pagamento.'),
+          );
+        },
+      });
+  }
+
+  private extrairMensagemErro(err: unknown, fallback: string): string {
+    const httpErr = err as { error?: unknown };
+    if (!httpErr?.error) return fallback;
+
+    try {
+      const corpo = typeof httpErr.error === 'string' ? JSON.parse(httpErr.error) : httpErr.error;
+      if (corpo && typeof corpo === 'object') {
+        const obj = corpo as { mensagem?: string; message?: string; detail?: string };
+        return obj.mensagem || obj.message || obj.detail || fallback;
+      }
+    } catch {
+      if (typeof httpErr.error === 'string' && httpErr.error.trim()) {
+        return httpErr.error;
+      }
+    }
+    return fallback;
   }
 
   avancarFluxoBalcao(pedidoId: number): void {
@@ -352,7 +428,11 @@ export class PainelCaixaComponent implements OnInit, OnDestroy {
   // HELPER DE FORMA DE PAGAMENTO (Balcão)
   // ============================================================
   obterFormaPagamento(pedido: PedidoResponse): 'PIX' | 'CARTAO' | 'DINHEIRO' | 'NAO_INFORMADO' {
-    const bruto = (pedido.formaPagamento || pedido.metodoPagamento || 'NAO_INFORMADO').toUpperCase();
+    const bruto = (
+      pedido.formaPagamento ||
+      pedido.metodoPagamento ||
+      'NAO_INFORMADO'
+    ).toUpperCase();
 
     if (bruto === 'PIX') return 'PIX';
     if (bruto.includes('CARTAO')) return 'CARTAO';
