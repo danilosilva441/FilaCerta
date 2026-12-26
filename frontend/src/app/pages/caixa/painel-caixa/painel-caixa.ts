@@ -1,110 +1,102 @@
 import {
-  Component,
-  OnDestroy,
-  OnInit,
   ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
   inject,
   signal,
-  computed,
-  DestroyRef,
-  ChangeDetectorRef,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule, DecimalPipe } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { FormsModule } from '@angular/forms';
-import { Subscription, finalize } from 'rxjs';
+import { Subject, debounceTime, finalize } from 'rxjs';
 
-import { CaixaDiarioResponse } from '../../../core/models/caixa-diario.model';
+import { CaixaDiarioResponse, ResumoCaixa } from '../../../core/models/caixa-diario.model';
+import { PedidoResponse, RegistrarPagamentoRequest } from '../../../core/models/pedido.model';
 import { CaixaService } from '../../../core/services/caixa.service';
-import { PedidoService } from '../../../core/services/pedido.service';
 import { ModalService } from '../../../core/services/modal.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { PedidoResponse, FormaPagamento } from '../../../core/models/pedido.model';
+import { PedidoService } from '../../../core/services/pedido.service';
 import { WebsocketService } from '../../../core/services/websocket.service';
 
-interface ResumoCaixa {
-  faturamentoTotal: number;
-  totalPix: number;
-  totalCartao: number;
-  totalDinheiro: number;
-  totalEmGaveta: number;
-  valorInicialTroco: number;
-
-  // ---> NOVOS CAMPOS DO BACKEND <---
-  totalPedidos: number;
-  totalConcluidos: number;
-  totalCancelados: number;
-  qtdPix: number;
-  qtdCartao: number;
-  qtdDinheiro: number;
-}
+import { BalcaoPedidoCardComponent } from '../components/balcao-pedido-card/balcao-pedido-card';
+import { CaixaAberturaComponent } from '../components/caixa-abertura/caixa-abertura';
+import { CaixaFinanceiroComponent } from '../components/caixa-financeiro/caixa-financeiro';
+import { ModalFechamentoComponent } from '../components/modal-fechamento/modal-fechamento';
+import { ModalPagamentoComponent } from '../components/modal-pagamento/modal-pagamento';
+import { CaixaHistoricoComponent } from '../components/caixa-historico/caixa-historico';
 
 type EstadoTela = 'CARREGANDO' | 'FECHADO' | 'ABERTO';
-type AbaAtiva = 'BALCAO' | 'FINANCEIRO';
+type AbaAtiva = 'BALCAO' | 'FINANCEIRO' | 'HISTORICO';
 
 @Component({
   selector: 'app-painel-caixa',
   standalone: true,
-  imports: [CommonModule, DecimalPipe, FormsModule, RouterModule],
+  imports: [
+    RouterModule,
+    CaixaAberturaComponent,
+    BalcaoPedidoCardComponent,
+    CaixaFinanceiroComponent,
+    ModalPagamentoComponent,
+    ModalFechamentoComponent,
+    CaixaHistoricoComponent
+],
   templateUrl: './painel-caixa.html',
   styleUrls: ['./painel-caixa.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PainelCaixaComponent implements OnInit, OnDestroy {
-  // ====== Injeções ======
+export class PainelCaixaComponent implements OnInit {
   private readonly caixaService = inject(CaixaService);
   private readonly pedidoService = inject(PedidoService);
   private readonly notificationService = inject(NotificationService);
   private readonly modalService = inject(ModalService);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly websocketService = inject(WebsocketService);
-  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
 
-  // ====== Signals ======
+  // ====== Estado ======
   readonly caixaAtual = signal<CaixaDiarioResponse | null>(null);
   readonly resumoAtual = signal<ResumoCaixa | null>(null);
   readonly resumoFechamento = signal<ResumoCaixa | null>(null);
   readonly estadoTela = signal<EstadoTela>('CARREGANDO');
-  readonly abaAtiva = signal<AbaAtiva>('BALCAO'); // Controle das abas
+  readonly abaAtiva = signal<AbaAtiva>('BALCAO');
   readonly pedidosBalcao = signal<PedidoResponse[]>([]);
-  readonly valorAbertura = signal<number>(0);
   readonly isProcessando = signal<boolean>(false);
-  // Controle do modal de recebimento (parcial ou total)
   readonly pedidoParaPagamento = signal<PedidoResponse | null>(null);
-  readonly valorPagamentoModal = signal<number>(0);
-  readonly formaPagamentoModal = signal<FormaPagamento>('PIX');
+  readonly mostrandoHistoricoFechado = signal<boolean>(false);
 
   // ====== Computed ======
   readonly isAberto = computed(() => this.estadoTela() === 'ABERTO');
   readonly isPausado = computed(() => this.caixaAtual()?.cozinhaPausada === true);
 
-  // ====== Inscrições do WebSocket ======
-  private caixaWsSub?: Subscription;
-  private pedidosWsSub?: Subscription;
+  // Unifica atualizações de WebSocket para evitar chamadas duplicadas
+  private readonly reloadDados$ = new Subject<void>();
 
-  // ====== Lifecycle ======
   ngOnInit(): void {
     this.verificarCaixa();
 
-    this.caixaWsSub = this.websocketService.caixa$.subscribe(() => {
-      this.verificarCaixa();
-    });
+    this.reloadDados$
+      .pipe(debounceTime(150), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.isAberto() && !this.resumoFechamento()) {
+          this.carregarResumoAtual();
+          this.carregarPedidosBalcao();
+        }
+      });
 
-    this.pedidosWsSub = this.websocketService.pedidos$.subscribe(() => {
-      if (this.isAberto()) {
-        this.carregarResumoAtual();
-        this.carregarPedidosBalcao();
-      }
-    });
+    this.websocketService.caixa$
+      .pipe(debounceTime(150), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (!this.resumoFechamento()) {
+          this.verificarCaixa();
+        }
+      });
+
+    this.websocketService.pedidos$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.reloadDados$.next());
   }
 
-  ngOnDestroy(): void {
-    this.caixaWsSub?.unsubscribe();
-    this.pedidosWsSub?.unsubscribe();
-  }
-
-  // ====== Caixa ======
+  // ====== Fluxo do Caixa ======
   verificarCaixa(): void {
     if (this.estadoTela() !== 'ABERTO') {
       this.estadoTela.set('CARREGANDO');
@@ -118,46 +110,28 @@ export class PainelCaixaComponent implements OnInit, OnDestroy {
           if (caixa?.status === 'ABERTO') {
             this.caixaAtual.set(caixa);
             this.estadoTela.set('ABERTO');
-            this.carregarResumoAtual();
-            this.carregarPedidosBalcao();
+            this.reloadDados$.next();
           } else {
             this.limparEstadoFechado();
           }
-          this.cdr.detectChanges();
         },
-        error: (err) => {
-          console.error('Erro ao buscar status do caixa', err);
-          this.limparEstadoFechado();
-        },
+        error: () => this.limparEstadoFechado(),
       });
   }
 
-  private limparEstadoFechado(): void {
-    this.caixaAtual.set(null);
-    this.resumoAtual.set(null);
-    this.pedidosBalcao.set([]);
-    this.estadoTela.set('FECHADO');
-    this.abaAtiva.set('BALCAO'); // Reseta a aba ao fechar o caixa
-    this.cdr.detectChanges();
-  }
-
-  abrirCaixa(): void {
-    const valor = Number(this.valorAbertura()) || 0;
-
-    if (valor < 0) {
+  abrirCaixa(valorInicial: number): void {
+    if (valorInicial < 0) {
       this.notificationService.erro(
         'Valor inválido',
         'O valor de abertura do caixa não pode ser negativo.',
       );
       return;
     }
-
     if (this.isProcessando()) return;
-
+    this.mostrandoHistoricoFechado.set(false);
     this.isProcessando.set(true);
-
     this.caixaService
-      .abrirCaixa({ valorInicial: valor })
+      .abrirCaixa({ valorInicial })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isProcessando.set(false)),
@@ -166,14 +140,13 @@ export class PainelCaixaComponent implements OnInit, OnDestroy {
         next: (caixa) => {
           this.caixaAtual.set(caixa);
           this.estadoTela.set('ABERTO');
-          this.carregarResumoAtual();
-          this.carregarPedidosBalcao();
-          this.cdr.detectChanges();
+          this.reloadDados$.next();
         },
-        error: (err) => {
-          console.error('Erro ao abrir caixa', err);
-          this.notificationService.erro('Erro ao abrir caixa', 'O caixa não pôde ser aberto.');
-        },
+        error: (err) =>
+          this.notificationService.erro(
+            'Erro ao abrir caixa',
+            this.extrairMensagemErro(err, 'O caixa não pôde ser aberto.'),
+          ),
       });
   }
 
@@ -190,109 +163,50 @@ export class PainelCaixaComponent implements OnInit, OnDestroy {
     });
   }
 
-  private executarFechamento(): void {
-    const caixa = this.caixaAtual();
-    if (!caixa) return;
-
-    this.isProcessando.set(true);
-
-    this.caixaService
-      .fecharCaixa(caixa.id)
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.isProcessando.set(false)),
-      )
-      .subscribe({
-        next: (resumo) => {
-          this.resumoFechamento.set(resumo as unknown as ResumoCaixa);
-          this.cdr.detectChanges();
-        },
-        error: (err) => {
-          console.error('Erro ao fechar caixa', err);
-          this.notificationService.erro(
-            'Fechamento bloqueado',
-            this.extrairMensagemErro(err, 'Não foi possível fechar o caixa.'),
-          );
-        },
-      });
-  }
-
   finalizarTurno(): void {
     this.resumoFechamento.set(null);
     this.limparEstadoFechado();
   }
 
-  // ====== Dados em Tempo Real ======
-  carregarResumoAtual(): void {
+  pausarCozinha(): void {
     const caixa = this.caixaAtual();
-    if (!caixa) return;
+    if (!caixa || this.isProcessando()) return;
 
+    this.isProcessando.set(true);
     this.caixaService
-      .obterResumoAtual(caixa.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .alternarPausaCozinha(caixa.id)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isProcessando.set(false)),
+      )
       .subscribe({
-        next: (data) => {
-          this.resumoAtual.set(data as unknown as ResumoCaixa);
-          this.cdr.detectChanges();
+        next: (atualizado) => {
+          this.caixaAtual.set(atualizado);
+          this.notificationService.sucesso(
+            atualizado.cozinhaPausada ? 'Cozinha Pausada!' : 'Cozinha Aberta!',
+            atualizado.cozinhaPausada
+              ? 'Novos pedidos estão bloqueados.'
+              : 'Recebimento de pedidos retomado.',
+          );
         },
-        error: (err) => console.error('Erro ao carregar resumo do caixa', err),
-      });
-  }
-
-  carregarPedidosBalcao(): void {
-    if (!this.caixaAtual()) return;
-
-    this.caixaService
-      .listarPedidosBalcao()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (pedidos) => {
-          this.pedidosBalcao.set(pedidos as PedidoResponse[]);
-          this.cdr.detectChanges();
-        },
-        error: (err) => console.error('Erro ao carregar pedidos do balcão', err),
-      });
-  }
-
-  // ====== Ações de balcão ======
-  confirmarPagamento(pedidoId: number): void {
-    this.caixaService
-      .confirmarPagamento(pedidoId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
         error: () =>
-          this.notificationService.erro('Erro', 'Não foi possível confirmar o pagamento.'),
+          this.notificationService.erro('Erro', 'Não foi possível alterar o status da cozinha.'),
       });
   }
 
-  abrirModalPagamento(pedido: PedidoResponse): void {
-    const formaAtual = this.obterFormaPagamento(pedido);
-    this.pedidoParaPagamento.set(pedido);
-    this.valorPagamentoModal.set(pedido.valorPendente);
-    this.formaPagamentoModal.set(formaAtual === 'NAO_INFORMADO' ? 'PIX' : formaAtual);
-  }
-
-  fecharModalPagamento(): void {
-    this.pedidoParaPagamento.set(null);
-  }
-
-  confirmarRegistroPagamento(): void {
+  // ====== Ações do Balcão ======
+  confirmarRegistroPagamento(request: RegistrarPagamentoRequest): void {
     const pedido = this.pedidoParaPagamento();
     if (!pedido || this.isProcessando()) return;
 
-    const valor = Number(this.valorPagamentoModal());
-    if (!valor || valor <= 0) {
+    if (!request.valor || request.valor <= 0) {
       this.notificationService.erro('Valor inválido', 'Informe um valor maior que zero.');
       return;
     }
 
     this.isProcessando.set(true);
-
     this.pedidoService
-      .registrarPagamento(pedido.id, {
-        valor,
-        formaPagamento: this.formaPagamentoModal(),
-      })
+      .registrarPagamento(pedido.id, request)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isProcessando.set(false)),
@@ -301,37 +215,17 @@ export class PainelCaixaComponent implements OnInit, OnDestroy {
         next: () => {
           this.notificationService.sucesso(
             'Pagamento registrado',
-            `R$ ${valor.toFixed(2)} lançado no caixa.`,
+            `R$ ${request.valor.toFixed(2)} lançado no caixa.`,
           );
-          this.fecharModalPagamento();
-          this.carregarPedidosBalcao();
-          this.carregarResumoAtual();
+          this.pedidoParaPagamento.set(null);
+          this.reloadDados$.next();
         },
-        error: (err) => {
+        error: (err) =>
           this.notificationService.erro(
             'Pagamento não registrado',
             this.extrairMensagemErro(err, 'Não foi possível registrar o pagamento.'),
-          );
-        },
+          ),
       });
-  }
-
-  private extrairMensagemErro(err: unknown, fallback: string): string {
-    const httpErr = err as { error?: unknown };
-    if (!httpErr?.error) return fallback;
-
-    try {
-      const corpo = typeof httpErr.error === 'string' ? JSON.parse(httpErr.error) : httpErr.error;
-      if (corpo && typeof corpo === 'object') {
-        const obj = corpo as { mensagem?: string; message?: string; detail?: string };
-        return obj.mensagem || obj.message || obj.detail || fallback;
-      }
-    } catch {
-      if (typeof httpErr.error === 'string' && httpErr.error.trim()) {
-        return httpErr.error;
-      }
-    }
-    return fallback;
   }
 
   avancarFluxoBalcao(pedidoId: number): void {
@@ -358,85 +252,88 @@ export class PainelCaixaComponent implements OnInit, OnDestroy {
           .subscribe({
             next: () => {
               this.notificationService.sucesso('Cancelado', 'O pedido foi descartado com sucesso.');
-
-              // Atualização Otimista: Remove o pedido da tela do caixa instantaneamente!
-              this.pedidosBalcao.update((pedidos) => pedidos.filter((p) => p.id !== pedidoId));
+              this.pedidosBalcao.update((lista) => lista.filter((p) => p.id !== pedidoId));
             },
-            error: (err) => {
-              // Tenta ler a mensagem exata de erro que o Spring Boot (Java) enviou
-              let mensagemDoBackend = 'Não foi possível cancelar o pedido no momento.';
-
-              if (err.error) {
-                try {
-                  const erroFormatado =
-                    typeof err.error === 'string' ? JSON.parse(err.error) : err.error;
-                  if (erroFormatado?.mensagem) {
-                    mensagemDoBackend = erroFormatado.mensagem;
-                  }
-                } catch (e) {
-                  console.error('Falha ao ler o erro do backend', e);
-                }
-              }
-
-              this.notificationService.erro('Ação Negada', mensagemDoBackend);
-            },
+            error: (err) =>
+              this.notificationService.erro(
+                'Ação Negada',
+                this.extrairMensagemErro(err, 'Não foi possível cancelar o pedido no momento.'),
+              ),
           });
       },
     });
   }
 
-  // ====== Cozinha ======
-  pausarCozinha(): void {
+  // ====== Helpers privados ======
+  private executarFechamento(): void {
     const caixa = this.caixaAtual();
-    if (!caixa || this.isProcessando()) return;
+    if (!caixa) return;
 
     this.isProcessando.set(true);
-
     this.caixaService
-      .alternarPausaCozinha(caixa.id)
+      .fecharCaixa(caixa.id)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isProcessando.set(false)),
       )
       .subscribe({
-        next: (caixaAtualizado) => {
-          if (caixaAtualizado.cozinhaPausada) {
-            this.notificationService.sucesso('Cozinha Pausada!', 'Novos pedidos estão bloqueados.');
-          } else {
-            this.notificationService.sucesso('Cozinha Aberta!', 'Recebimento de pedidos retomado.');
-          }
-        },
-        error: (err) => {
-          console.error('Erro ao alternar pausa da cozinha', err);
-          this.notificationService.erro('Erro', 'Não foi possível alterar o status da cozinha.');
-        },
+        next: (resumo) => this.resumoFechamento.set(resumo as ResumoCaixa),
+        error: (err) =>
+          this.notificationService.erro(
+            'Fechamento bloqueado',
+            this.extrairMensagemErro(err, 'Não foi possível fechar o caixa.'),
+          ),
       });
   }
-  // ============================================================
-  // VISIBILIDADE DOS VALORES (Financeiro)
-  // true = valores visíveis (padrão) | false = ocultos
-  // ============================================================
-  valoresVisiveis = signal<boolean>(localStorage.getItem('filacerta_valores_visiveis') !== 'false');
 
-  toggleVisibilidadeValores(): void {
-    const novoEstado = !this.valoresVisiveis();
-    this.valoresVisiveis.set(novoEstado);
-    localStorage.setItem('filacerta_valores_visiveis', String(novoEstado));
+  private carregarResumoAtual(): void {
+    const caixa = this.caixaAtual();
+    if (!caixa) return;
+
+    this.caixaService
+      .obterResumoAtual(caixa.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => this.resumoAtual.set(data as ResumoCaixa),
+        error: (err) => console.error('Erro ao carregar resumo do caixa', err),
+      });
   }
 
-  // ============================================================
-  // HELPER DE FORMA DE PAGAMENTO (Balcão)
-  // ============================================================
-  obterFormaPagamento(pedido: PedidoResponse): 'PIX' | 'CARTAO' | 'DINHEIRO' | 'NAO_INFORMADO' {
-    const bruto = (
-      pedido.formaPagamento ||
-      pedido.metodoPagamento ||
-      'NAO_INFORMADO'
-    ).toUpperCase();
+  private carregarPedidosBalcao(): void {
+    if (!this.caixaAtual()) return;
 
-    if (bruto === 'PIX') return 'PIX';
-    if (bruto.includes('CARTAO')) return 'CARTAO';
-    if (bruto === 'DINHEIRO') return 'DINHEIRO';
-    return 'NAO_INFORMADO';
+    this.caixaService
+      .listarPedidosBalcao()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (pedidos) => this.pedidosBalcao.set(pedidos as PedidoResponse[]),
+        error: (err) => console.error('Erro ao carregar pedidos do balcão', err),
+      });
+  }
+
+  private limparEstadoFechado(): void {
+    this.caixaAtual.set(null);
+    this.resumoAtual.set(null);
+    this.pedidosBalcao.set([]);
+    this.estadoTela.set('FECHADO');
+    this.abaAtiva.set('BALCAO');
+  }
+
+  private extrairMensagemErro(err: unknown, fallback: string): string {
+    const httpErr = err as { error?: unknown };
+    if (!httpErr?.error) return fallback;
+
+    try {
+      const corpo = typeof httpErr.error === 'string' ? JSON.parse(httpErr.error) : httpErr.error;
+      if (corpo && typeof corpo === 'object') {
+        const obj = corpo as { mensagem?: string; message?: string; detail?: string };
+        return obj.mensagem || obj.message || obj.detail || fallback;
+      }
+    } catch {
+      if (typeof httpErr.error === 'string' && httpErr.error.trim()) {
+        return httpErr.error;
+      }
+    }
+    return fallback;
   }
 }

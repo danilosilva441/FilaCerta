@@ -2,6 +2,7 @@ package com.filacerta.application.dto.response;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import lombok.Builder;
 import lombok.Data;
@@ -29,4 +30,7 @@ public class ResumoFechamentoResponse {
     private Integer totalPedidos;
     private Integer totalConcluidos;
     private Integer totalCancelados;
+    
+    private BigDecimal ticketMedio;
+    private List<ProdutoMaisVendidoResponse> topProdutos;
 }

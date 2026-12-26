@@ -1,1113 +1,165 @@
-<!-- ============================================================
-     PAINEL DO CAIXA
-     3 estados: CARREGANDO | FECHADO | ABERTO
-     ============================================================ -->
-<div class="caixa-page">
-  <div class="caixa-inner">
-    <!-- =========================
-         CARREGANDO
-         ========================= -->
+<div class="caixa-page min-h-dvh bg-gray-100 font-sans antialiased pb-28 md:pb-6">
+  <div class="px-4 sm:px-6 max-w-7xl mx-auto">
+    <!-- CARREGANDO -->
     @if (estadoTela() === 'CARREGANDO') {
-      <div class="caixa-loading">
-        <div class="caixa-loading-content">
-          <svg
-            class="w-8 h-8 animate-spin"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <path d="M21 12a9 9 0 1 1-6.22-8.56"></path>
-          </svg>
-          <span class="caixa-loading-text">Verificando status do caixa...</span>
-        </div>
+    <div class="flex items-center justify-center min-h-[60vh]">
+      <div class="flex flex-col items-center gap-3 text-gray-500">
+        <svg class="w-8 h-8 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-6.22-8.56"></path>
+        </svg>
+        <span class="font-bold text-base">Verificando status do caixa...</span>
       </div>
+    </div>
     }
 
-    <!-- =========================
-         CAIXA FECHADO — ABERTURA
-         ========================= -->
+    <!-- CAIXA FECHADO -->
     @else if (estadoTela() === 'FECHADO') {
-      <div class="caixa-fechado">
-        <div class="caixa-card">
-          <!-- Ícone -->
-          <div class="caixa-card-icon" aria-hidden="true">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="w-8 h-8 sm:w-10 sm:h-10"
-            >
-              <rect x="2" y="6" width="20" height="12" rx="2"></rect>
-              <path d="M2 10h20"></path>
-              <circle cx="16" cy="14" r="1.5"></circle>
-            </svg>
-          </div>
-
-          <h2 class="caixa-card-title">Caixa Fechado</h2>
-          <p class="caixa-card-text">Informe o valor inicial de troco para iniciar as operações.</p>
-
-          <!-- Campo valor inicial -->
-          <div class="caixa-field">
-            <label for="valor-abertura" class="caixa-field-label"> Valor Inicial (Troco) </label>
-            <div class="caixa-input-wrapper">
-              <span class="caixa-input-prefix">R$</span>
-              <input
-                id="valor-abertura"
-                type="number"
-                inputmode="decimal"
-                [ngModel]="valorAbertura()"
-                (ngModelChange)="valorAbertura.set($event)"
-                min="0"
-                step="1"
-                placeholder="50,00"
-                class="caixa-input"
-              />
-            </div>
-          </div>
-
-          <!-- Botão -->
-          <button
-            type="button"
-            (click)="abrirCaixa()"
-            [disabled]="isProcessando()"
-            class="caixa-btn-abrir"
-          >
-            @if (isProcessando()) {
-              <svg
-                class="w-5 h-5 animate-spin"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-              >
-                <circle
-                  class="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  stroke-width="4"
-                ></circle>
-                <path
-                  class="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 0 1 8-8V0C5.4 0 0 5.4 0 12h4z"
-                ></path>
-              </svg>
-              Processando...
-            } @else {
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="w-5 h-5"
-                aria-hidden="true"
-              >
-                <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-                <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
-              </svg>
-              ABRIR CAIXA
-            }
-          </button>
-        </div>
+    @if (mostrandoHistoricoFechado()) {
+    <div class="space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" (click)="mostrandoHistoricoFechado.set(false)"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-gray-700 font-bold text-sm shadow-sm hover:bg-gray-50 active:scale-95">
+          ← Voltar para Abertura
+        </button>
       </div>
+      <app-caixa-historico />
+    </div>
+    } @else {
+    <app-caixa-abertura [isProcessando]="isProcessando()" (abrir)="abrirCaixa($event)"
+      (verHistorico)="mostrandoHistoricoFechado.set(true)" />
+    }
     }
 
-    <!-- =========================
-         CAIXA ABERTO — PAINEL
-         ========================= -->
+    <!-- CAIXA ABERTO -->
     @else {
-      <!-- =========================
-     HEADER DO PAINEL
-     ========================= -->
-      <header class="caixa-header">
-        <!-- LINHA 1: Ícone + título + status -->
-        <div class="caixa-header-top">
-          <div class="caixa-header-logo" aria-hidden="true">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="w-6 h-6"
-            >
-              <rect x="2" y="6" width="20" height="12" rx="2"></rect>
-              <path d="M2 10h20"></path>
-              <circle cx="16" cy="14" r="1.5"></circle>
-            </svg>
-          </div>
-
-          <div class="min-w-0 flex-1">
-            <h1 class="caixa-header-title">Painel de Gerenciamento</h1>
-
-            @if (isPausado()) {
-              <span class="caixa-status caixa-status-pausado">
-                <span class="caixa-status-dot caixa-status-dot-pulse"></span>
-                COZINHA PAUSADA
-              </span>
-            } @else {
-              <span class="caixa-status caixa-status-ativo">
-                <span class="caixa-status-dot"></span>
-                RECEBENDO PEDIDOS
-              </span>
-            }
-          </div>
+    <header
+      class="bg-gradient-to-br from-primary-600 to-primary-700 text-white p-4 sm:p-5 rounded-xl shadow-md shadow-primary-600/20 flex flex-col gap-3 sm:gap-4">
+      <div class="flex items-center gap-3">
+        <div
+          class="w-11 h-11 sm:w-12 sm:h-12 bg-primary-800 rounded-xl flex items-center justify-center flex-shrink-0 ring-1 ring-white/20 shadow-sm"
+          aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
+            <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+            <path d="M2 10h20"></path>
+            <circle cx="16" cy="14" r="1.5"></circle>
+          </svg>
         </div>
 
-        <!-- LINHA 2: Barra de ações (2 botões iguais) -->
-        <div class="caixa-actions">
-          <!-- PAUSAR / RETOMAR -->
-          <button
-            type="button"
-            (click)="pausarCozinha()"
-            [disabled]="isProcessando()"
-            class="caixa-btn-pausar"
-            [ngClass]="{
-              'caixa-btn-pausar-ativo': isPausado(),
-              'caixa-btn-pausar-inativo': !isPausado(),
-            }"
-          >
-            @if (isPausado()) {
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                class="caixa-btn-icon"
-                aria-hidden="true"
-              >
-                <polygon points="5 3 19 12 5 21 5 3"></polygon>
-              </svg>
-              <span class="caixa-btn-label">Retomar</span>
-            } @else {
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                class="caixa-btn-icon"
-                aria-hidden="true"
-              >
-                <rect x="6" y="4" width="4" height="16"></rect>
-                <rect x="14" y="4" width="4" height="16"></rect>
-              </svg>
-              <span class="caixa-btn-label">Pausar</span>
-            }
-          </button>
+        <div class="min-w-0 flex-1">
+          <h1 class="text-lg sm:text-xl lg:text-2xl font-black tracking-tight truncate mb-1">
+            Painel de Gerenciamento
+          </h1>
 
-          <!-- SOBRE -->
-          <a routerLink="/sobre" class="caixa-btn-sobre" aria-label="Sobre nós">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              class="caixa-btn-icon"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="16" x2="12" y2="12"></line>
-              <line x1="12" y1="8" x2="12.01" y2="8"></line>
-            </svg>
-            <span class="caixa-btn-label">Sobre</span>
-          </a>
+          <span
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black tracking-wider shadow-sm"
+            [class]="isPausado() ? 'bg-warning text-white' : 'bg-success text-white'">
+            <span class="w-1.5 h-1.5 rounded-full bg-white" [class.animate-pulse]="isPausado()"></span>
+            {{ isPausado() ? 'COZINHA PAUSADA' : 'RECEBENDO PEDIDOS' }}
+          </span>
         </div>
-      </header>
+      </div>
 
-      <!-- -------- ABAS -------- -->
-      <nav class="caixa-abas" aria-label="Seções do painel">
-        <button
-          type="button"
-          (click)="abaAtiva.set('BALCAO')"
-          [attr.aria-pressed]="abaAtiva() === 'BALCAO'"
-          class="caixa-aba"
-          [class.caixa-aba-ativa]="abaAtiva() === 'BALCAO'"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="w-4 h-4"
-          >
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-            <polyline points="9 22 9 12 15 12 15 22"></polyline>
-          </svg>
-          Balcão
+      <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-3">
+        <button type="button" (click)="pausarCozinha()" [disabled]="isProcessando()"
+          class="inline-flex items-center justify-center gap-2 px-3 sm:px-5 py-2.5 rounded-lg font-bold text-sm ring-1 shadow-md shadow-black/10 transition-all active:scale-95 disabled:opacity-50 touch-manipulation min-h-[48px]"
+          [class]="
+              isPausado()
+                ? 'bg-warning text-white ring-warning hover:bg-amber-600'
+                : 'bg-primary-800 text-white ring-white/20 hover:bg-primary-900'
+            ">
+          {{ isPausado() ? 'Retomar' : 'Pausar' }}
         </button>
 
-        <button
-          type="button"
-          (click)="abaAtiva.set('FINANCEIRO')"
-          [attr.aria-pressed]="abaAtiva() === 'FINANCEIRO'"
-          class="caixa-aba"
-          [class.caixa-aba-ativa]="abaAtiva() === 'FINANCEIRO'"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="w-4 h-4"
-          >
-            <line x1="12" y1="1" x2="12" y2="23"></line>
-            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-          </svg>
-          Financeiro
-        </button>
-      </nav>
+        <a routerLink="/sobre"
+          class="inline-flex items-center justify-center gap-2 px-3 sm:px-5 py-2.5 rounded-lg font-bold text-sm bg-primary-800 text-white ring-1 ring-white/20 hover:bg-primary-900 shadow-md shadow-black/10 transition-all active:scale-95 touch-manipulation min-h-[48px]">
+          Sobre
+        </a>
+      </div>
+    </header>
 
-      <!-- ============================================================
-           ABA 1: BALCÃO
-           ============================================================ -->
-      @if (abaAtiva() === 'BALCAO') {
-        <section class="caixa-section">
-          @if (pedidosBalcao().length === 0) {
-            <div class="caixa-vazio">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="w-14 h-14 mb-3 text-gray-300"
-                aria-hidden="true"
-              >
-                <path d="M2 3h20"></path>
-                <path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"></path>
-                <path d="M7 21h10"></path>
-                <path d="M12 16v5"></path>
-                <path d="M8 12h.01"></path>
-                <path d="M12 12h.01"></path>
-                <path d="M16 12h.01"></path>
-              </svg>
-              <p class="caixa-vazio-title">Balcão limpo</p>
-              <p class="caixa-vazio-text">Nenhum pedido aguardando recebimento ou entrega.</p>
-            </div>
-          } @else {
-            <div class="caixa-grid">
-              @for (pedido of pedidosBalcao(); track pedido.id) {
-                <article class="pedido-card">
-                  <!-- Faixa colorida lateral -->
-                  <div
-                    class="pedido-card-faixa"
-                    [ngClass]="{
-                      'pedido-card-faixa-info': pedido.tipo === 'COMER_AQUI',
-                      'pedido-card-faixa-chapa': pedido.tipo !== 'COMER_AQUI',
-                    }"
-                  ></div>
+    <!-- Abas -->
+    <nav class="flex gap-1 mt-4 bg-gray-200 p-1 rounded-xl w-full sm:max-w-md" aria-label="Seções do painel">
+      <button type="button" (click)="abaAtiva.set('BALCAO')" [attr.aria-pressed]="abaAtiva() === 'BALCAO'"
+        class="flex-1 py-2.5 px-3 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 touch-manipulation select-none"
+        [class]="
+            abaAtiva() === 'BALCAO'
+              ? 'bg-white text-primary-700 shadow-sm'
+              : 'text-gray-500 hover:text-gray-700'
+          ">
+        Balcão
+        @if (pedidosBalcao().length > 0) {
+        <span class="px-1.5 py-0.5 text-[11px] rounded-full bg-primary-100 text-primary-700 font-black">
+          {{ pedidosBalcao().length }}
+        </span>
+        }
+      </button>
 
-                  <!-- Header do card -->
-                  <div class="pedido-card-header">
-                    <div class="min-w-0">
-                      <span class="pedido-card-numero">#{{ pedido.numero }}</span>
-                      <h3 class="pedido-card-cliente">{{ pedido.nomeCliente }}</h3>
-                    </div>
+      <button type="button" (click)="abaAtiva.set('FINANCEIRO')" [attr.aria-pressed]="abaAtiva() === 'FINANCEIRO'"
+        class="flex-1 py-2.5 px-3 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 touch-manipulation select-none"
+        [class]="
+            abaAtiva() === 'FINANCEIRO'
+              ? 'bg-white text-primary-700 shadow-sm'
+              : 'text-gray-500 hover:text-gray-700'
+          ">
+        Financeiro
+      </button>
 
-                    <span
-                      class="pedido-card-tipo"
-                      [ngClass]="{
-                        'pedido-card-tipo-mesa': pedido.tipo === 'COMER_AQUI',
-                        'pedido-card-tipo-levar': pedido.tipo !== 'COMER_AQUI',
-                      }"
-                    >
-                      @if (pedido.tipo === 'COMER_AQUI') {
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.5"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          class="w-3 h-3"
-                        >
-                          <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path>
-                          <path d="M7 2v20"></path>
-                          <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"></path>
-                        </svg>
-                        Mesa
-                      } @else {
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.5"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          class="w-3 h-3"
-                        >
-                          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                          <line x1="3" y1="6" x2="21" y2="6"></line>
-                          <path d="M16 10a4 4 0 0 1-8 0"></path>
-                        </svg>
-                        Levar
-                      }
-                    </span>
-                  </div>
+      <button type="button" (click)="abaAtiva.set('HISTORICO')" [attr.aria-pressed]="abaAtiva() === 'HISTORICO'"
+        class="flex-1 py-2.5 px-3 rounded-lg font-bold text-sm transition-all flex items-center justify-center gap-2 touch-manipulation select-none"
+        [class]="
+         abaAtiva() === 'HISTORICO'
+           ? 'bg-white text-primary-700 shadow-sm'
+           : 'text-gray-500 hover:text-gray-700'
+       ">
+        Histórico
+      </button>
+    </nav>
 
-                  <!-- NOVO: Linha de Forma de Pagamento + Status -->
-                  <div class="pedido-card-pagamento-row">
-                    @switch (obterFormaPagamento(pedido)) {
-                      @case ('PIX') {
-                        <span class="pedido-badge-pgto pedido-badge-pix">
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            fill="currentColor"
-                            class="w-3.5 h-3.5"
-                            aria-hidden="true"
-                          >
-                            <path
-                              d="M11.917 11.71a2.046 2.046 0 0 1-1.454-.602l-2.1-2.1a.4.4 0 0 0-.551 0l-2.108 2.108a2.044 2.044 0 0 1-1.454.602h-.414l2.66 2.66c.83.83 2.177.83 3.007 0l2.667-2.668h-.253zM4.25 4.282c.55 0 1.066.214 1.454.602l2.108 2.108a.39.39 0 0 0 .552 0l2.1-2.1a2.044 2.044 0 0 1 1.453-.602h.253L9.503 1.623a2.127 2.127 0 0 0-3.007 0l-2.66 2.66h.414z"
-                            />
-                            <path
-                              d="m14.377 6.496-1.612-1.612a.307.307 0 0 1-.114.023h-.733c-.379 0-.75.154-1.017.422l-2.1 2.1a1.005 1.005 0 0 1-1.425 0L5.268 5.32a1.448 1.448 0 0 0-1.018-.422h-.9a.306.306 0 0 1-.109-.021L1.623 6.496c-.83.83-.83 2.177 0 3.008l1.618 1.618a.305.305 0 0 1 .108-.022h.901c.38 0 .75-.153 1.018-.421L7.375 8.57a1.034 1.034 0 0 1 1.426 0l2.1 2.1c.267.268.638.421 1.017.421h.733c.04 0 .079.01.114.024l1.612-1.612c.83-.83.83-2.178 0-3.008z"
-                            />
-                          </svg>
-                          PIX
-                        </span>
-                      }
-                      @case ('CARTAO') {
-                        <span class="pedido-badge-pgto pedido-badge-cartao">
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2.2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            class="w-3.5 h-3.5"
-                            aria-hidden="true"
-                          >
-                            <rect x="2" y="5" width="20" height="14" rx="2"></rect>
-                            <line x1="2" y1="10" x2="22" y2="10"></line>
-                          </svg>
-                          Cartão
-                        </span>
-                      }
-                      @case ('DINHEIRO') {
-                        <span class="pedido-badge-pgto pedido-badge-dinheiro">
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2.2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            class="w-3.5 h-3.5"
-                            aria-hidden="true"
-                          >
-                            <rect x="2" y="6" width="20" height="12" rx="2"></rect>
-                            <circle cx="12" cy="12" r="2"></circle>
-                            <path d="M6 12h.01M18 12h.01"></path>
-                          </svg>
-                          Dinheiro
-                        </span>
-                      }
-                      @default {
-                        <span class="pedido-badge-pgto pedido-badge-indefinido">
-                          A definir no balcão
-                        </span>
-                      }
-                    }
-
-                    <!-- Status de pagamento (Pago vs Aguardando) -->
-                    <span
-                      class="pedido-status-pgto"
-                      [ngClass]="{
-                        'pedido-status-pago': pedido.statusPagamento === 'PAGO',
-                        'pedido-status-aguardando': pedido.statusPagamento !== 'PAGO',
-                      }"
-                    >
-                      {{ pedido.statusPagamento === 'PAGO' ? 'PAGO' : 'AGUARDANDO PGTO' }}
-                    </span>
-                  </div>
-
-                  <!-- Total e Saldo (calculados no backend) -->
-                  <div class="pedido-card-total flex-col items-stretch gap-1">
-                    <div class="flex items-center justify-between w-full">
-                      <span class="pedido-card-total-label">Total conta</span>
-                      <span
-                        class="pedido-card-total-valor"
-                        [class.text-sm]="pedido.statusPagamento === 'PARCIAL'"
-                        [class.text-gray-500]="pedido.statusPagamento === 'PARCIAL'"
-                      >
-                        R$ {{ pedido.valorTotal | number: '1.2-2' }}
-                      </span>
-                    </div>
-
-                    @if (pedido.statusPagamento === 'PARCIAL') {
-                      <div
-                        class="flex items-center justify-between w-full text-xs font-semibold text-emerald-700"
-                      >
-                        <span>Já pago</span>
-                        <span>R$ {{ pedido.valorPago | number: '1.2-2' }}</span>
-                      </div>
-                      <div
-                        class="flex items-center justify-between w-full pt-1 mt-1 border-t border-amber-200"
-                      >
-                        <span class="text-xs font-bold uppercase text-amber-800">Falta pagar</span>
-                        <span class="text-lg font-black text-amber-700">
-                          R$ {{ pedido.valorPendente | number: '1.2-2' }}
-                        </span>
-                      </div>
-                    }
-                  </div>
-
-                  <!-- Ações -->
-                  <div class="pedido-card-actions">
-                    @if (pedido.statusPagamento !== 'PAGO') {
-                      <button
-                        type="button"
-                        (click)="abrirModalPagamento(pedido)"
-                        class="pedido-btn pedido-btn-success"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.5"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          class="w-4 h-4"
-                          aria-hidden="true"
-                        >
-                          <path d="M12 1v22"></path>
-                          <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-                        </svg>
-                        @if (pedido.statusPagamento === 'PARCIAL') {
-                          RECEBER RESTANTE (R$ {{ pedido.valorPendente | number: '1.2-2' }})
-                        } @else {
-                          RECEBER PAGAMENTO (R$ {{ pedido.valorPendente | number: '1.2-2' }})
-                        }
-                      </button>
-                    }
-
-                    @if (pedido.status === 'PRONTO') {
-                      <button
-                        type="button"
-                        (click)="avancarFluxoBalcao(pedido.id)"
-                        class="pedido-btn pedido-btn-primary"
-                      >
-                        @if (pedido.tipo === 'COMER_AQUI') {
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2.5"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            class="w-4 h-4"
-                            aria-hidden="true"
-                          >
-                            <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path>
-                            <path d="M7 2v20"></path>
-                            <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"></path>
-                          </svg>
-                          SERVIR NA MESA
-                        } @else {
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2.5"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            class="w-4 h-4"
-                            aria-hidden="true"
-                          >
-                            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                            <line x1="3" y1="6" x2="21" y2="6"></line>
-                            <path d="M16 10a4 4 0 0 1-8 0"></path>
-                          </svg>
-                          ENTREGAR PACOTE
-                        }
-                      </button>
-                    }
-
-                    @if (pedido.status === 'SERVIDO') {
-                      <button
-                        type="button"
-                        (click)="avancarFluxoBalcao(pedido.id)"
-                        class="pedido-btn pedido-btn-dark"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2.5"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          class="w-4 h-4"
-                          aria-hidden="true"
-                        >
-                          <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
-                          <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
-                          <line x1="6" y1="1" x2="6" y2="4"></line>
-                          <line x1="10" y1="1" x2="10" y2="4"></line>
-                          <line x1="14" y1="1" x2="14" y2="4"></line>
-                        </svg>
-                        CLIENTE LIBERADO
-                      </button>
-                    }
-
-                    <button
-                      type="button"
-                      (click)="cancelarPedido(pedido.id)"
-                      class="pedido-btn-descartar"
-                    >
-                      Descartar Pedido
-                    </button>
-                  </div>
-                </article>
-              }
-            </div>
-          }
-        </section>
+    <!-- ABA BALCÃO -->
+    @if (abaAtiva() === 'BALCAO') {
+    <section class="mt-6">
+      @if (pedidosBalcao().length === 0) {
+      <div
+        class="flex flex-col items-center justify-center py-16 text-gray-400 bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200">
+        <p class="font-bold text-lg text-gray-600">Balcão limpo</p>
+        <p class="text-sm mt-1">Nenhum pedido aguardando recebimento ou entrega.</p>
+      </div>
+      } @else {
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
+        @for (pedido of pedidosBalcao(); track pedido.id) {
+        <app-balcao-pedido-card [pedido]="pedido" (receberPagamento)="pedidoParaPagamento.set($event)"
+          (avancarFluxo)="avancarFluxoBalcao($event)" (cancelar)="cancelarPedido($event)" />
+        }
+      </div>
       }
+    </section>
+    }
 
-      <!-- ============================================================
-     ABA 2: FINANCEIRO
-     ============================================================ -->
-      @if (abaAtiva() === 'FINANCEIRO') {
-        <section class="caixa-section">
-          @if (!resumoAtual()) {
-            <div class="caixa-loading">
-              <div class="caixa-loading-content">
-                <svg
-                  class="w-6 h-6 animate-spin"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.5"
-                  stroke-linecap="round"
-                >
-                  <path d="M21 12a9 9 0 1 1-6.22-8.56"></path>
-                </svg>
-                <span class="font-bold text-base">Carregando cofre...</span>
-              </div>
-            </div>
-          } @else {
-            <!-- =========================
-           BARRA DE CONTROLE (toggle)
-           ========================= -->
-            <div class="fin-controle">
-              <h2 class="fin-controle-titulo">Financeiro</h2>
+    <!-- ABA FINANCEIRO -->
+    @if (abaAtiva() === 'FINANCEIRO') {
+    <section class="mt-6">
+      <app-caixa-financeiro [resumo]="resumoAtual()" [isProcessando]="isProcessando()" (fechar)="fecharCaixa()" />
+    </section>
+    }
 
-              <button
-                type="button"
-                (click)="toggleVisibilidadeValores()"
-                [attr.aria-pressed]="!valoresVisiveis()"
-                [attr.aria-label]="valoresVisiveis() ? 'Ocultar valores' : 'Mostrar valores'"
-                class="fin-controle-btn"
-                [class.fin-controle-btn-ativo]="!valoresVisiveis()"
-              >
-                @if (valoresVisiveis()) {
-                  <!-- Olho aberto -->
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="w-4 h-4"
-                    aria-hidden="true"
-                  >
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                    <circle cx="12" cy="12" r="3"></circle>
-                  </svg>
-                  <span class="hidden xs:inline">Ocultar valores</span>
-                } @else {
-                  <!-- Olho fechado -->
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="w-4 h-4"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"
-                    ></path>
-                    <line x1="1" y1="1" x2="23" y2="23"></line>
-                  </svg>
-                  <span class="hidden xs:inline">Mostrar valores</span>
-                }
-              </button>
-            </div>
-
-            <!-- =========================
-           RESUMO GERAL
-           ========================= -->
-            <div class="fin-grid-resumo">
-              <div class="fin-card fin-card-dark">
-                <p class="fin-card-label">Pedidos Recebidos</p>
-                <p class="fin-card-valor-xl">{{ resumoAtual()!.totalPedidos }}</p>
-              </div>
-
-              <div class="fin-resumo-par">
-                <div class="fin-card fin-card-success">
-                  <p class="fin-card-label fin-card-label-success">Concluídos</p>
-                  <p class="fin-card-valor fin-card-valor-success">
-                    {{ resumoAtual()!.totalConcluidos }}
-                  </p>
-                </div>
-
-                <div class="fin-card fin-card-danger">
-                  <p class="fin-card-label fin-card-label-danger">Cancelados</p>
-                  <p class="fin-card-valor fin-card-valor-danger">
-                    {{ resumoAtual()!.totalCancelados }}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <!-- =========================
-           FATURAMENTO
-           ========================= -->
-            <div class="fin-grid">
-              <!-- Banner faturamento (agora compacto) -->
-              <div class="fin-banner">
-                <div class="min-w-0">
-                  <p class="fin-banner-label">Faturamento Total do Dia</p>
-                  <h2 class="fin-banner-valor">
-                    @if (valoresVisiveis()) {
-                      R$ {{ resumoAtual()!.faturamentoTotal | number: '1.2-2' }}
-                    } @else {
-                      R$ ••••••
-                    }
-                  </h2>
-                </div>
-
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  class="w-12 h-12 sm:w-14 sm:h-14 opacity-20 flex-shrink-0"
-                  aria-hidden="true"
-                >
-                  <line x1="12" y1="1" x2="12" y2="23"></line>
-                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-                </svg>
-              </div>
-
-              <!-- PIX -->
-              <div class="fin-metodo fin-metodo-pix">
-                <div class="fin-metodo-header">
-                  <h3 class="fin-metodo-nome">PIX</h3>
-                  <span class="fin-metodo-badge">{{ resumoAtual()!.qtdPix }}x</span>
-                </div>
-                <p class="fin-metodo-valor">
-                  @if (valoresVisiveis()) {
-                    R$ {{ resumoAtual()!.totalPix | number: '1.2-2' }}
-                  } @else {
-                    ••••••
-                  }
-                </p>
-              </div>
-
-              <!-- Cartão -->
-              <div class="fin-metodo fin-metodo-cartao">
-                <div class="fin-metodo-header">
-                  <h3 class="fin-metodo-nome">Cartão</h3>
-                  <span class="fin-metodo-badge">{{ resumoAtual()!.qtdCartao }}x</span>
-                </div>
-                <p class="fin-metodo-valor">
-                  @if (valoresVisiveis()) {
-                    R$ {{ resumoAtual()!.totalCartao | number: '1.2-2' }}
-                  } @else {
-                    ••••••
-                  }
-                </p>
-              </div>
-
-              <!-- Dinheiro -->
-              <div class="fin-metodo fin-metodo-dinheiro">
-                <div class="fin-metodo-header">
-                  <h3 class="fin-metodo-nome">Dinheiro</h3>
-                  <span class="fin-metodo-badge">{{ resumoAtual()!.qtdDinheiro }}x</span>
-                </div>
-                <p class="fin-metodo-valor">
-                  @if (valoresVisiveis()) {
-                    R$ {{ resumoAtual()!.totalDinheiro | number: '1.2-2' }}
-                  } @else {
-                    ••••••
-                  }
-                </p>
-              </div>
-
-              <!-- Gaveta (com botão fechar) -->
-              <div class="fin-gaveta">
-                <div class="fin-gaveta-conteudo">
-                  <p class="fin-gaveta-label">Total Físico na Gaveta</p>
-                  <p class="fin-gaveta-valor">
-                    @if (valoresVisiveis()) {
-                      R$ {{ resumoAtual()!.totalEmGaveta | number: '1.2-2' }}
-                    } @else {
-                      R$ ••••••
-                    }
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  (click)="fecharCaixa()"
-                  [disabled]="isProcessando()"
-                  class="fin-btn-fechar"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="w-4 h-4"
-                    aria-hidden="true"
-                  >
-                    <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                  </svg>
-                  Fechar Caixa / Turno
-                </button>
-              </div>
-            </div>
-          }
-        </section>
-      }
+    <!-- ABA HISTÓRICO -->
+    @if (abaAtiva() === 'HISTORICO') {
+    <section class="mt-6">
+      <app-caixa-historico />
+    </section>
+    }
     }
   </div>
 </div>
 
-<!-- ============================================================
-     MODAL DE FECHAMENTO DE CAIXA
-     ============================================================ -->
+<!-- MODAIS -->
 @if (resumoFechamento(); as resumo) {
-  <div
-    class="caixa-modal-backdrop"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="titulo-fechamento"
-  >
-    <div class="modal-card modal-card-alert">
-      <!-- Header escuro -->
-      <div class="fechamento-header">
-        <div class="fechamento-icon" aria-hidden="true">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="w-6 h-6"
-          >
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-            <polyline points="22 4 12 14.01 9 11.01"></polyline>
-          </svg>
-        </div>
-        <h3 id="titulo-fechamento" class="fechamento-title">Fechamento de Caixa</h3>
-        <p class="fechamento-subtitle">Turno encerrado com sucesso!</p>
-      </div>
-
-      <!-- Body -->
-      <div class="fechamento-body">
-        <!-- Detalhes por método -->
-        <div class="fechamento-lista">
-          <div class="fechamento-linha">
-            <span class="fechamento-linha-label">Troco Inicial</span>
-            <span class="fechamento-linha-valor">
-              R$ {{ resumo.valorInicialTroco | number: '1.2-2' }}
-            </span>
-          </div>
-
-          <div class="fechamento-linha">
-            <span class="fechamento-linha-label">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                class="w-4 h-4 text-success"
-                aria-hidden="true"
-              >
-                <!-- Ícone PIX -->
-                <path
-                  d="M11.917 11.71a2.046 2.046 0 0 1-1.454-.602l-2.1-2.1a.4.4 0 0 0-.551 0l-2.108 2.108a2.044 2.044 0 0 1-1.454.602h-.414l2.66 2.66c.83.83 2.177.83 3.007 0l2.667-2.668h-.253zM4.25 4.282c.55 0 1.066.214 1.454.602l2.108 2.108a.39.39 0 0 0 .552 0l2.1-2.1a2.044 2.044 0 0 1 1.453-.602h.253L9.503 1.623a2.127 2.127 0 0 0-3.007 0l-2.66 2.66h.414z"
-                />
-                <path
-                  d="m14.377 6.496-1.612-1.612a.307.307 0 0 1-.114.023h-.733c-.379 0-.75.154-1.017.422l-2.1 2.1a1.005 1.005 0 0 1-1.425 0L5.268 5.32a1.448 1.448 0 0 0-1.018-.422h-.9a.306.306 0 0 1-.109-.021L1.623 6.496c-.83.83-.83 2.177 0 3.008l1.618 1.618a.305.305 0 0 1 .108-.022h.901c.38 0 .75-.153 1.018-.421L7.375 8.57a1.034 1.034 0 0 1 1.426 0l2.1 2.1c.267.268.638.421 1.017.421h.733c.04 0 .079.01.114.024l1.612-1.612c.83-.83.83-2.178 0-3.008z"
-                />
-              </svg>
-              PIX
-              <span class="fechamento-linha-qtd">{{ resumo.qtdPix }}x</span>
-            </span>
-            <span class="fechamento-linha-valor"> R$ {{ resumo.totalPix | number: '1.2-2' }} </span>
-          </div>
-
-          <div class="fechamento-linha">
-            <span class="fechamento-linha-label">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="w-4 h-4 text-info"
-                aria-hidden="true"
-              >
-                <rect x="2" y="5" width="20" height="14" rx="2"></rect>
-                <line x1="2" y1="10" x2="22" y2="10"></line>
-              </svg>
-              Cartão
-              <span class="fechamento-linha-qtd">{{ resumo.qtdCartao }}x</span>
-            </span>
-            <span class="fechamento-linha-valor">
-              R$ {{ resumo.totalCartao | number: '1.2-2' }}
-            </span>
-          </div>
-
-          <div class="fechamento-linha">
-            <span class="fechamento-linha-label">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                class="w-4 h-4 text-success"
-                aria-hidden="true"
-              >
-                <rect x="2" y="6" width="20" height="12" rx="2"></rect>
-                <circle cx="12" cy="12" r="2"></circle>
-                <path d="M6 12h.01M18 12h.01"></path>
-              </svg>
-              Dinheiro
-              <span class="fechamento-linha-qtd">{{ resumo.qtdDinheiro }}x</span>
-            </span>
-            <span class="fechamento-linha-valor">
-              R$ {{ resumo.totalDinheiro | number: '1.2-2' }}
-            </span>
-          </div>
-        </div>
-
-        <!-- Separador -->
-        <div class="fechamento-separador"></div>
-
-        <!-- Faturamento -->
-        <div class="fechamento-total">
-          <span class="fechamento-total-label">Faturamento Final</span>
-          <span class="fechamento-total-valor">
-            R$ {{ resumo.faturamentoTotal | number: '1.2-2' }}
-          </span>
-        </div>
-
-        <!-- Gaveta -->
-        <div class="fechamento-gaveta">
-          <p class="fechamento-gaveta-label">Dinheiro em Gaveta</p>
-          <p class="fechamento-gaveta-valor">R$ {{ resumo.totalEmGaveta | number: '1.2-2' }}</p>
-        </div>
-      </div>
-
-      <!-- Footer -->
-      <div class="fechamento-footer">
-        <button type="button" (click)="finalizarTurno()" class="fechamento-btn">
-          OK, ENTENDIDO
-        </button>
-      </div>
-    </div>
-  </div>
+<app-modal-fechamento [resumo]="resumo" (confirmar)="finalizarTurno()" />
 }
 
-<!-- ============================================================
-     MODAL DE REGISTRAR PAGAMENTO (TOTAL OU PARCIAL)
-     ============================================================ -->
 @if (pedidoParaPagamento(); as pedido) {
-  <div
-    class="caixa-modal-backdrop"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="titulo-pagamento"
-  >
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 overflow-hidden">
-      <!-- Header -->
-      <div class="bg-gray-900 text-white px-5 py-4 flex items-center justify-between">
-        <div>
-          <h3 id="titulo-pagamento" class="text-lg font-bold">Registrar Pagamento</h3>
-          <p class="text-xs text-gray-300">
-            Pedido #{{ pedido.numero }} • {{ pedido.nomeCliente }}
-          </p>
-        </div>
-        <button
-          type="button"
-          (click)="fecharModalPagamento()"
-          class="text-gray-400 hover:text-white text-xl font-bold px-2"
-          aria-label="Fechar modal"
-        >
-          &times;
-        </button>
-      </div>
-
-      <!-- Corpo -->
-      <div class="p-5 space-y-4">
-        <!-- Resumo financeiro do pedido -->
-        <div class="bg-gray-50 rounded-xl p-3 border border-gray-200 space-y-1 text-sm">
-          <div class="flex justify-between text-gray-600">
-            <span>Total do pedido</span>
-            <span class="font-semibold">R$ {{ pedido.valorTotal | number: '1.2-2' }}</span>
-          </div>
-          <div class="flex justify-between text-emerald-700">
-            <span>Já pago</span>
-            <span class="font-semibold">R$ {{ pedido.valorPago | number: '1.2-2' }}</span>
-          </div>
-          <div class="flex justify-between text-amber-700 font-bold pt-1 border-t border-gray-200">
-            <span>Saldo pendente</span>
-            <span>R$ {{ pedido.valorPendente | number: '1.2-2' }}</span>
-          </div>
-        </div>
-
-        <!-- Forma de pagamento -->
-        <div>
-          <label class="block text-xs font-bold uppercase text-gray-600 mb-2">
-            Forma de Pagamento
-          </label>
-          <div class="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              (click)="formaPagamentoModal.set('PIX')"
-              class="py-2.5 rounded-lg text-sm font-bold border transition-all"
-              [ngClass]="{
-                'bg-emerald-600 text-white border-emerald-600 shadow-sm':
-                  formaPagamentoModal() === 'PIX',
-                'bg-white text-gray-700 border-gray-300 hover:bg-gray-50':
-                  formaPagamentoModal() !== 'PIX',
-              }"
-            >
-              PIX
-            </button>
-            <button
-              type="button"
-              (click)="formaPagamentoModal.set('CARTAO')"
-              class="py-2.5 rounded-lg text-sm font-bold border transition-all"
-              [ngClass]="{
-                'bg-blue-600 text-white border-blue-600 shadow-sm':
-                  formaPagamentoModal() === 'CARTAO',
-                'bg-white text-gray-700 border-gray-300 hover:bg-gray-50':
-                  formaPagamentoModal() !== 'CARTAO',
-              }"
-            >
-              Cartão
-            </button>
-            <button
-              type="button"
-              (click)="formaPagamentoModal.set('DINHEIRO')"
-              class="py-2.5 rounded-lg text-sm font-bold border transition-all"
-              [ngClass]="{
-                'bg-amber-600 text-white border-amber-600 shadow-sm':
-                  formaPagamentoModal() === 'DINHEIRO',
-                'bg-white text-gray-700 border-gray-300 hover:bg-gray-50':
-                  formaPagamentoModal() !== 'DINHEIRO',
-              }"
-            >
-              Dinheiro
-            </button>
-          </div>
-        </div>
-
-        <!-- Valor a receber -->
-        <div>
-          <label
-            for="valor-pagamento-modal"
-            class="block text-xs font-bold uppercase text-gray-600 mb-1"
-          >
-            Valor recebido agora
-          </label>
-          <div
-            class="flex items-center border border-gray-300 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-emerald-500"
-          >
-            <span class="text-gray-500 font-bold mr-2">R$</span>
-            <input
-              id="valor-pagamento-modal"
-              type="number"
-              inputmode="decimal"
-              step="0.01"
-              min="0.01"
-              [max]="pedido.valorPendente"
-              [ngModel]="valorPagamentoModal()"
-              (ngModelChange)="valorPagamentoModal.set($event)"
-              class="w-full text-lg font-bold text-gray-900 outline-none bg-transparent"
-            />
-          </div>
-          <p class="text-xs text-gray-500 mt-1">
-            Preenchido com o saldo restante. Altere apenas se o cliente for dividir o pagamento.
-          </p>
-        </div>
-      </div>
-
-      <!-- Rodapé -->
-      <div class="px-5 py-3 bg-gray-50 border-t border-gray-200 flex gap-2">
-        <button
-          type="button"
-          (click)="fecharModalPagamento()"
-          [disabled]="isProcessando()"
-          class="flex-1 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-bold text-sm hover:bg-gray-100"
-        >
-          Cancelar
-        </button>
-        <button
-          type="button"
-          (click)="confirmarRegistroPagamento()"
-          [disabled]="isProcessando()"
-          class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 disabled:opacity-50"
-        >
-          {{ isProcessando() ? 'Salvando...' : 'Confirmar' }}
-        </button>
-      </div>
-    </div>
-  </div>
+<app-modal-pagamento [pedido]="pedido" [isProcessando]="isProcessando()" (fechar)="pedidoParaPagamento.set(null)"
+  (confirmar)="confirmarRegistroPagamento($event)" />
 }

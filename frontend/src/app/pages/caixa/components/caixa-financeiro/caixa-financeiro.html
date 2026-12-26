@@ -1,0 +1,163 @@
+@if (!resumo(); as _semResumo) {
+<div class="flex items-center justify-center min-h-[45vh]">
+  <div class="flex flex-col items-center gap-3 text-gray-500">
+    <svg class="w-6 h-6 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+      stroke-linecap="round">
+      <path d="M21 12a9 9 0 1 1-6.22-8.56"></path>
+    </svg>
+    <span class="font-bold text-base">Carregando cofre...</span>
+  </div>
+</div>
+} @else {
+@let r = resumo()!;
+
+<!-- Controle de visibilidade -->
+<div class="flex items-center justify-between gap-3 mb-4">
+  <h2 class="text-lg sm:text-xl font-black text-gray-800">Financeiro</h2>
+
+  <button type="button" (click)="toggleVisibilidadeValores()" [attr.aria-pressed]="!valoresVisiveis()"
+    [attr.aria-label]="valoresVisiveis() ? 'Ocultar valores' : 'Mostrar valores'"
+    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-bold shadow-sm transition-all active:scale-95 touch-manipulation select-none min-h-[48px] ring-1"
+    [class]="
+            valoresVisiveis()
+              ? 'bg-white text-gray-700 ring-gray-200 hover:bg-gray-50'
+              : 'bg-primary-600 text-white ring-primary-600 hover:bg-primary-700'
+          ">
+    @if (valoresVisiveis()) {
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+      <circle cx="12" cy="12" r="3"></circle>
+    </svg>
+    <span class="hidden sm:inline">Ocultar valores</span>
+    } @else {
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
+      <path
+        d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
+      </path>
+      <line x1="1" y1="1" x2="23" y2="23"></line>
+    </svg>
+    <span class="hidden sm:inline">Mostrar valores</span>
+    }
+  </button>
+</div>
+
+<!-- Resumo de pedidos -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 mb-5">
+  <div class="bg-gray-900 text-white rounded-xl p-4 shadow-md flex flex-col justify-center min-h-[100px]">
+    <p class="font-bold text-[11px] sm:text-xs uppercase tracking-wider text-gray-400 mb-1">
+      Pedidos Recebidos
+    </p>
+    <p class="text-3xl sm:text-4xl font-black tabular-nums leading-none">
+      {{ r.totalPedidos }}
+    </p>
+  </div>
+
+  <div class="grid grid-cols-2 gap-3 sm:gap-4">
+    <div
+      class="bg-success-light border border-success/30 rounded-xl p-3 sm:p-4 shadow-sm flex flex-col justify-center min-h-[80px]">
+      <p class="font-bold text-[11px] sm:text-xs uppercase tracking-wider text-success mb-1">
+        Concluídos
+      </p>
+      <p class="text-2xl sm:text-3xl font-black tabular-nums leading-none text-green-900">
+        {{ r.totalConcluidos }}
+      </p>
+    </div>
+
+    <div
+      class="bg-danger-light border border-danger/30 rounded-xl p-3 sm:p-4 shadow-sm flex flex-col justify-center min-h-[80px]">
+      <p class="font-bold text-[11px] sm:text-xs uppercase tracking-wider text-danger mb-1">
+        Cancelados
+      </p>
+      <p class="text-2xl sm:text-3xl font-black tabular-nums leading-none text-red-900">
+        {{ r.totalCancelados }}
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Faturamento + Métodos + Gaveta -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+  <div
+    class="md:col-span-2 lg:col-span-3 bg-gradient-to-r from-primary-700 to-primary-900 rounded-2xl p-4 sm:p-5 text-white shadow-lg shadow-primary-900/20 flex items-center justify-between gap-3">
+    <div class="min-w-0">
+      <p class="text-primary-200 font-bold uppercase tracking-wider text-[11px] sm:text-xs mb-1">
+        Faturamento Total do Dia
+      </p>
+      <h2 class="text-2xl sm:text-3xl lg:text-4xl font-black tabular-nums leading-none">
+        {{ valoresVisiveis() ? 'R$ ' + (r.faturamentoTotal | number: '1.2-2') : 'R$ ••••••' }}
+      </h2>
+    </div>
+
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" stroke-linejoin="round" class="w-12 h-12 sm:w-14 sm:h-14 opacity-20 flex-shrink-0"
+      aria-hidden="true">
+      <line x1="12" y1="1" x2="12" y2="23"></line>
+      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+    </svg>
+  </div>
+
+  <!-- PIX -->
+  <div class="bg-white rounded-xl p-4 shadow-sm border-t-4 border-success hover:shadow-md transition-shadow">
+    <div class="flex items-center justify-between mb-2 gap-2">
+      <h3 class="font-bold text-gray-700 text-sm">PIX</h3>
+      <span class="text-[10px] font-black px-2 py-1 rounded bg-success-light text-success">
+        {{ r.qtdPix }}x
+      </span>
+    </div>
+    <p class="text-xl sm:text-2xl font-black text-gray-900 tabular-nums leading-none">
+      {{ valoresVisiveis() ? 'R$ ' + (r.totalPix | number: '1.2-2') : '••••••' }}
+    </p>
+  </div>
+
+  <!-- Cartão -->
+  <div class="bg-white rounded-xl p-4 shadow-sm border-t-4 border-info hover:shadow-md transition-shadow">
+    <div class="flex items-center justify-between mb-2 gap-2">
+      <h3 class="font-bold text-gray-700 text-sm">Cartão</h3>
+      <span class="text-[10px] font-black px-2 py-1 rounded bg-info-light text-info">
+        {{ r.qtdCartao }}x
+      </span>
+    </div>
+    <p class="text-xl sm:text-2xl font-black text-gray-900 tabular-nums leading-none">
+      {{ valoresVisiveis() ? 'R$ ' + (r.totalCartao | number: '1.2-2') : '••••••' }}
+    </p>
+  </div>
+
+  <!-- Dinheiro -->
+  <div class="bg-white rounded-xl p-4 shadow-sm border-t-4 border-primary-500 hover:shadow-md transition-shadow">
+    <div class="flex items-center justify-between mb-2 gap-2">
+      <h3 class="font-bold text-gray-700 text-sm">Dinheiro</h3>
+      <span class="text-[10px] font-black px-2 py-1 rounded bg-primary-50 text-primary-700">
+        {{ r.qtdDinheiro }}x
+      </span>
+    </div>
+    <p class="text-xl sm:text-2xl font-black text-gray-900 tabular-nums leading-none">
+      {{ valoresVisiveis() ? 'R$ ' + (r.totalDinheiro | number: '1.2-2') : '••••••' }}
+    </p>
+  </div>
+
+  <!-- Gaveta -->
+  <div
+    class="bg-warning-light rounded-xl p-4 border border-warning/30 shadow-sm flex flex-col gap-3 md:col-span-2 lg:col-span-3">
+    <div class="flex flex-col items-center text-center">
+      <p class="text-amber-800 font-bold text-[11px] uppercase tracking-wider mb-1">
+        Total Físico na Gaveta
+      </p>
+      <p class="text-2xl font-black text-amber-900 tabular-nums leading-none">
+        {{ valoresVisiveis() ? 'R$ ' + (r.totalEmGaveta | number: '1.2-2') : 'R$ ••••••' }}
+      </p>
+    </div>
+
+    <button type="button" (click)="fechar.emit()" [disabled]="isProcessando()"
+      class="w-full bg-danger hover:bg-red-700 text-white px-4 py-3 rounded-lg font-bold shadow-sm transition-all active:scale-95 text-sm flex items-center justify-center gap-2 touch-manipulation min-h-[48px] disabled:opacity-50">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true">
+        <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
+      Fechar Caixa / Turno
+    </button>
+  </div>
+</div>
+}

@@ -20,6 +20,14 @@ public interface PagamentoPedidoRepository extends JpaRepository<PagamentoPedido
 		Long getQuantidade();
 	}
 
+	interface TotalPorCaixaEForma {
+		Long getCaixaId();
+
+		FormaPagamento getFormaPagamento();
+
+		BigDecimal getTotal();
+	}
+
 	@Query("""
 			    SELECT pag.formaPagamento AS formaPagamento,
 			           COALESCE(SUM(pag.valor), 0) AS total,
@@ -32,4 +40,15 @@ public interface PagamentoPedidoRepository extends JpaRepository<PagamentoPedido
 			""")
 	List<TotalPorFormaPagamento> somarPagamentosPorForma(@Param("caixaId") Long caixaId);
 
+	@Query("""
+			    SELECT p.caixaDiario.id AS caixaId,
+			           pag.formaPagamento AS formaPagamento,
+			           COALESCE(SUM(pag.valor), 0) AS total
+			    FROM PagamentoPedido pag
+			    JOIN pag.pedido p
+			    WHERE p.caixaDiario.id IN :caixaIds
+			      AND p.status <> com.filacerta.domain.enums.StatusPedido.CANCELADO
+			    GROUP BY p.caixaDiario.id, pag.formaPagamento
+			""")
+	List<TotalPorCaixaEForma> somarPagamentosPorCaixaEForma(@Param("caixaIds") List<Long> caixaIds);
 }

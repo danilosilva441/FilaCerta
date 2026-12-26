@@ -1,18 +1,10 @@
 <nav class="bottom-nav" aria-label="Navegação principal" role="navigation">
   <div class="bottom-nav-inner">
-    <div class="bottom-nav-row">
-      <!-- LOGO -->
+    <div class="bottom-nav-row" #navContainer>
+      <!-- LOGO (desktop) -->
       <a routerLink="/" class="bottom-nav-logo" aria-label="Ir para a página inicial">
-        <svg
-          class="w-7 h-7 text-primary-400"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
+        <svg class="w-7 h-7 nav-logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 11a9 9 0 0 1 18 0"></path>
           <path d="M3 11h18"></path>
           <path d="M5 11a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3"></path>
@@ -22,196 +14,111 @@
         <span class="font-black tracking-wider text-xl">Painel Fila Certa</span>
       </a>
 
-      <ul class="bottom-nav-links" role="list">
-        <!-- Cardápio (sempre visível) -->
-        <li class="bottom-nav-item">
-          <a
-            routerLink="/cliente/cardapio"
-            routerLinkActive="bottom-nav-active"
-            [routerLinkActiveOptions]="{ exact: false }"
-            class="bottom-nav-link"
-          >
-            <svg
-              class="bottom-nav-icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
+      <!-- PÍLULA DO NAME PILL (mobile) -->
+      <div #namePill class="name-pill" aria-hidden="true"></div>
+
+      <!-- ITENS DE NAVEGAÇÃO -->
+      <ul class="nav-items" [class.nav-items-single]="!authService.isDono()" role="list">
+        <!-- Cardápio -->
+        <li class="nav-slot">
+          <a routerLink="/cliente/cardapio" routerLinkActive="desktop-nav-active"
+            [routerLinkActiveOptions]="{ exact: false }" (click)="selecionarItem(0)" class="nav-item"
+            [class.active]="activeIndex() === 0">
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4 4h16v16H4z"></path>
               <path d="M8 8h8"></path>
               <path d="M8 12h8"></path>
               <path d="M8 16h5"></path>
             </svg>
-            <span class="bottom-nav-label">Cardápio</span>
+            <span class="item-label">Cardápio</span>
           </a>
         </li>
 
         @if (authService.isDono()) {
-          <!-- Cozinha -->
-          <li class="bottom-nav-item">
-            <a
-              routerLink="/cozinha/painel"
-              routerLinkActive="bottom-nav-active"
-              [routerLinkActiveOptions]="{ exact: false }"
-              class="bottom-nav-link"
-            >
-              <svg
-                class="bottom-nav-icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
+        <!-- Cozinha -->
+        <li class="nav-slot">
+          <a routerLink="/cozinha/painel" routerLinkActive="desktop-nav-active"
+            [routerLinkActiveOptions]="{ exact: false }" (click)="selecionarItem(1)" class="nav-item"
+            [class.active]="activeIndex() === 1">
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path
+                d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6z">
+              </path>
+              <path d="M6 17h12"></path>
+            </svg>
+            <span class="item-label">Cozinha</span>
+          </a>
+        </li>
+
+        <!-- Balcão -->
+        <li class="nav-slot">
+          <a routerLink="/caixa/painel" routerLinkActive="desktop-nav-active"
+            [routerLinkActiveOptions]="{ exact: false }" (click)="selecionarItem(2)" class="nav-item"
+            [class.active]="activeIndex() === 2">
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+              <path d="M2 10h20"></path>
+              <circle cx="16" cy="14" r="1.5"></circle>
+            </svg>
+            <span class="item-label">Balcão</span>
+          </a>
+        </li>
+
+        <!-- Mais -->
+        <li class="nav-slot bottom-nav-item-dropdown">
+          <button type="button" (click)="toggleMenu()" class="nav-item"
+            [class.active]="activeIndex() === 3 || menuAberto()"
+            [class.desktop-nav-active]="activeIndex() === 3 || menuAberto()" aria-label="Menu de Configurações"
+            [attr.aria-expanded]="menuAberto()" aria-haspopup="menu">
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+            <span class="item-label">Mais</span>
+          </button>
+
+          @if (menuAberto()) {
+          <div class="dropdown-menu" role="menu">
+            <a routerLink="/estoque/painel" (click)="fecharMenu(false)" class="dropdown-item" role="menuitem">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="dropdown-icon"
+                aria-hidden="true">
                 <path
-                  d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6z"
-                ></path>
-                <path d="M6 17h12"></path>
+                  d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+                </path>
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                <line x1="12" y1="22.08" x2="12" y2="12"></line>
               </svg>
-              <span class="bottom-nav-label">Cozinha</span>
+              <span>Estoque</span>
             </a>
-          </li>
 
-          <!-- Balcão -->
-          <li class="bottom-nav-item">
-            <a
-              routerLink="/caixa/painel"
-              routerLinkActive="bottom-nav-active"
-              [routerLinkActiveOptions]="{ exact: false }"
-              class="bottom-nav-link"
-            >
-              <svg
-                class="bottom-nav-icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <rect x="2" y="6" width="20" height="12" rx="2"></rect>
-                <path d="M2 10h20"></path>
-                <circle cx="16" cy="14" r="1.5"></circle>
+            <a routerLink="/configuracoes" (click)="fecharMenu(false)" class="dropdown-item" role="menuitem">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="dropdown-icon"
+                aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path
+                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+                </path>
               </svg>
-              <span class="bottom-nav-label">Balcão</span>
+              <span>Configurações</span>
             </a>
-          </li>
 
-          <!-- Ajustes (dropdown) -->
-          <li class="bottom-nav-item bottom-nav-item-dropdown">
-            <button
-              type="button"
-              (click)="toggleMenu()"
-              [class.bottom-nav-active]="menuAberto()"
-              class="bottom-nav-link"
-              aria-label="Menu de Configurações"
-              [attr.aria-expanded]="menuAberto()"
-              aria-haspopup="menu"
-            >
-              <!-- Ícone: 3 barrinhas verticais (kebab menu) -->
-              <svg
-                class="bottom-nav-icon"
-                viewBox="0 0 283.426 283.426"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <rect x="0" y="40.84" width="283.426" height="47.735"></rect>
-                <rect x="0" y="117.282" width="283.426" height="47.735"></rect>
-                <rect x="0" y="194.851" width="283.426" height="47.735"></rect>
+            <button type="button" (click)="confirmarLogout()" class="dropdown-item dropdown-item-danger"
+              role="menuitem">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="dropdown-icon"
+                aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
               </svg>
-              <span class="bottom-nav-label">Mais</span>
+              <span>Sair</span>
             </button>
-
-            <!-- Dropdown -->
-            @if (menuAberto()) {
-              <div class="dropdown-menu" role="menu">
-                <!-- Estoque -->
-                <a
-                  routerLink="/estoque/painel"
-                  (click)="fecharMenu()"
-                  class="dropdown-item"
-                  role="menuitem"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="dropdown-icon"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
-                    ></path>
-                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                    <line x1="12" y1="22.08" x2="12" y2="12"></line>
-                  </svg>
-                  <span>Estoque</span>
-                </a>
-
-                <!-- Configurações -->
-                <a
-                  routerLink="/configuracoes"
-                  (click)="fecharMenu()"
-                  class="dropdown-item"
-                  role="menuitem"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="dropdown-icon"
-                    aria-hidden="true"
-                  >
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path
-                      d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"
-                    ></path>
-                  </svg>
-                  <span>Configurações</span>
-                </a>
-
-                <!-- Sair do Sistema -->
-                <button
-                  type="button"
-                  (click)="confirmarLogout()"
-                  class="dropdown-item dropdown-item-danger"
-                  role="menuitem"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    class="dropdown-icon"
-                    aria-hidden="true"
-                  >
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                    <polyline points="16 17 21 12 16 7"></polyline>
-                    <line x1="21" y1="12" x2="9" y2="12"></line>
-                  </svg>
-                  <span>Sair</span>
-                </button>
-              </div>
-            }
-          </li>
+          </div>
+          }
+        </li>
         }
       </ul>
     </div>

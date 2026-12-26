@@ -1,12 +1,13 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { PedidoResponse } from '../models/pedido.model';
 import {
-  CaixaDiarioResponse,
   AbrirCaixaRequest,
+  CaixaDiarioResponse,
+  HistoricoCaixaResponse,
   ResumoFechamentoResponse,
 } from '../models/caixa-diario.model';
+import { PedidoResponse } from '../models/pedido.model';
 
 @Injectable({
   providedIn: 'root',
@@ -15,7 +16,7 @@ export class CaixaService {
   // Use the unified endpoint from the backend
   private apiUrl = '/api/caixa';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   // ==========================================
   // OPERAÇÕES DO CAIXA DIÁRIO (Abertura/Fechamento/Dashboard)
@@ -35,6 +36,13 @@ export class CaixaService {
 
   obterResumoAtual(id: number): Observable<ResumoFechamentoResponse> {
     return this.http.get<ResumoFechamentoResponse>(`${this.apiUrl}/${id}/resumo-atual`);
+  }
+
+  listarHistorico(inicio?: string, fim?: string): Observable<HistoricoCaixaResponse> {
+    let params = new HttpParams();
+    if (inicio) params = params.set('inicio', inicio);
+    if (fim) params = params.set('fim', fim);
+    return this.http.get<HistoricoCaixaResponse>(`${this.apiUrl}/historico`, { params });
   }
 
   // ==========================================

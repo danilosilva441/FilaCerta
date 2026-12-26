@@ -5,8 +5,11 @@ echo "======================================="
 echo "🚀 Iniciando configuração do Nginx"
 echo "======================================="
 
-# Define BACKEND_URL padrão (Railway) se não estiver definida
-export BACKEND_URL=${BACKEND_URL:-https://eloquent-victory.railway.internal:8080/api/}
+# Define valores padrão caso as variáveis não sejam injetadas pelo ambiente
+export PORT=${PORT:-8080}
+export BACKEND_URL=${BACKEND_URL:-eloquent-victory.railway.internal}
+
+echo "✅ PORT definida como: $PORT"
 echo "✅ BACKEND_URL definida como: $BACKEND_URL"
 
 # Gera configuração substituindo variáveis (adicione o BACKEND_URL aqui)

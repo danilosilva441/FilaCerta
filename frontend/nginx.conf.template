@@ -27,6 +27,15 @@ server {
         return 200 "healthy\n";
     }
 
+    # --------------------------
+    # 🤖 ROBOTS.TXT (evita servir index.html de 35KB para crawlers)
+    # --------------------------
+    location = /robots.txt {
+        access_log off;
+        add_header Content-Type text/plain;
+        return 200 "User-agent: *\nDisallow: /api/\nDisallow: /caixa/\nDisallow: /cozinha/\nDisallow: /estoque/\n";
+    }
+
     # ==========================
     # 🔸 ROTAS DE API (Proxy)
     # ^~ impede que as regras regex de bloqueio abaixo afetem a API
@@ -54,26 +63,33 @@ server {
     # 🛡️ BLOQUEIO DE SCANNERS E BOTS
     # ==========================
 
-    # 1. Arquivos e pastas ocultas (.env, .git, .ssh, .npmrc, .htaccess, etc.)
+    # 1. Arquivos e pastas ocultas (.env, .git, .ssh, .vite, .npmrc, .htaccess, etc.)
     location ~ /\.(?!well-known) {
         access_log off;
         return 404;
     }
 
-    # 2. Extensões que o frontend Angular nunca utiliza
-    location ~* \.(php|env|yml|yaml|key|pem|log|sql|bak|ini|plist|enc|git|svn|db)$ {
+    # 1b. .well-known só responde se o arquivo realmente existir (evita fallback para index.html)
+    location ^~ /.well-known/ {
+        root /usr/share/nginx/html;
+        access_log off;
+        try_files $uri =404;
+    }
+
+    # 2. Extensões que o frontend Angular nunca serve em produção (inclui .map)
+    location ~* \.(php|env|yml|yaml|key|pem|log|sql|bak|ini|plist|enc|git|svn|db|map)$ {
         access_log off;
         return 404;
     }
 
-    # 3. Arquivos sensíveis comuns buscados por bots
-    location ~* /(id_rsa|Jenkinsfile|CHANGELOG|credentials\.json|service-account\.json|google-services\.json|firebase\.json|database\.json|context\.xml|crossdomain\.xml)$ {
+    # 3. Arquivos sensíveis e de configuração buscados por bots
+    location ~* /(id_rsa|Jenkinsfile|CHANGELOG|(credentials|service-account|google-services|firebase|database|config|appsettings|openapi|env|runtime-config|firebase-config|asset-manifest|ngsw)\.json|(context|crossdomain|sitemap)\.xml)$ {
         access_log off;
         return 404;
     }
 
-    # 4. Rotas clássicas de varredura (WordPress, bancos, painéis)
-    location ~* ^/(wp-admin|wp-login|wp-content|wp-includes|xmlrpc|phpmyadmin|pma|myadmin|dbadmin|phppgadmin|pgadmin|adminer|mongo-express|redis-commander|jenkins|manager|host-manager|jmx-console|web-console|admin-console|solr|grafana|kibana|prometheus|_prometheus|_cat|_cluster|_nodes|typo3|typo3conf|administrator|storage|bootstrap|sites|logs|log|job|script)(/|$) {
+    # 4. Rotas clássicas de varredura (WordPress, Vite, bancos, painéis)
+    location ~* ^/(@vite|@id|enhancecp|wp-admin|wp-login|wp-content|wp-includes|xmlrpc|phpmyadmin|pma|myadmin|dbadmin|phppgadmin|pgadmin|adminer|mongo-express|redis-commander|jenkins|manager|host-manager|jmx-console|web-console|admin-console|solr|grafana|kibana|prometheus|_prometheus|_cat|_cluster|_nodes|typo3|typo3conf|administrator|storage|bootstrap|sites|logs|log|job|script)(/|$) {
         access_log off;
         return 404;
     }

@@ -1,0 +1,55 @@
+<div class="flex items-center justify-center min-h-[75vh]">
+  <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-lg border border-gray-200 max-w-md w-full text-center">
+    <div
+      class="w-16 h-16 sm:w-20 sm:h-20 bg-primary-50 text-primary-600 rounded-full flex items-center justify-center mx-auto mb-4"
+      aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 sm:w-10 sm:h-10">
+        <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+        <path d="M2 10h20"></path>
+        <circle cx="16" cy="14" r="1.5"></circle>
+      </svg>
+    </div>
+
+    <h2 class="text-2xl font-black text-gray-800 mb-2">Caixa Fechado</h2>
+    <p class="text-gray-500 mb-6 text-sm sm:text-base">
+      Informe o valor inicial de troco para iniciar as operações.
+    </p>
+
+    <div class="text-left mb-6">
+      <label for="valor-abertura" class="block text-sm font-bold text-gray-700 mb-2">
+        Valor Inicial (Troco)
+      </label>
+      <div class="relative">
+        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-bold pointer-events-none">
+          R$
+        </span>
+        <input id="valor-abertura" type="number" inputmode="decimal" [ngModel]="valorAbertura()"
+          (ngModelChange)="valorAbertura.set($event)" min="0" step="1" placeholder="50,00"
+          class="w-full pl-12 pr-4 py-3.5 bg-gray-50 border border-gray-300 rounded-xl font-bold text-base sm:text-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none" />
+      </div>
+    </div>
+
+    <button type="button" (click)="aoAbrir()" [disabled]="isProcessando()"
+      class="w-full py-4 bg-primary-600 text-white rounded-xl font-bold text-lg hover:bg-primary-700 active:scale-95 transition-all disabled:opacity-50 flex justify-center items-center gap-2 touch-manipulation shadow-md shadow-primary-600/25">
+      @if (isProcessando()) {
+      <svg class="w-5 h-5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.4 0 0 5.4 0 12h4z"></path>
+      </svg>
+      Processando...
+      } @else {
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">
+        <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+      </svg>
+      ABRIR CAIXA
+      }
+    </button>
+    <button type="button" (click)="verHistorico.emit()"
+      class="w-full mt-3 py-3 text-gray-600 font-bold text-sm rounded-xl border border-gray-200 hover:bg-gray-50 active:scale-95 transition-all touch-manipulation">
+      Ver histórico de caixas fechados
+    </button>
+  </div>
+</div>

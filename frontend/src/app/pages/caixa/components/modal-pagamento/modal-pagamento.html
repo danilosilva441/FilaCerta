@@ -1,0 +1,100 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto"
+  role="dialog" aria-modal="true" aria-labelledby="titulo-pagamento">
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+    <!-- Header -->
+    <div class="bg-gray-900 text-white px-5 py-4 flex items-center justify-between">
+      <div>
+        <h3 id="titulo-pagamento" class="text-lg font-bold">Registrar Pagamento</h3>
+        <p class="text-xs text-gray-300">
+          Pedido #{{ pedido().numero }} • {{ pedido().nomeCliente }}
+        </p>
+      </div>
+      <button type="button" (click)="fechar.emit()" class="text-gray-400 hover:text-white text-xl font-bold px-2"
+        aria-label="Fechar modal">
+        &times;
+      </button>
+    </div>
+
+    <!-- Corpo -->
+    <div class="p-5 space-y-4">
+      <div class="bg-gray-50 rounded-xl p-3 border border-gray-200 space-y-1 text-sm">
+        <div class="flex justify-between text-gray-600">
+          <span>Total do pedido</span>
+          <span class="font-semibold tabular-nums">
+            R$ {{ pedido().valorTotal | number: '1.2-2' }}
+          </span>
+        </div>
+        <div class="flex justify-between text-emerald-700">
+          <span>Já pago</span>
+          <span class="font-semibold tabular-nums">
+            R$ {{ pedido().valorPago | number: '1.2-2' }}
+          </span>
+        </div>
+        <div class="flex justify-between text-amber-700 font-bold pt-1 border-t border-gray-200">
+          <span>Saldo pendente</span>
+          <span class="tabular-nums">R$ {{ pedido().valorPendente | number: '1.2-2' }}</span>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase text-gray-600 mb-2">
+          Forma de Pagamento
+        </label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" (click)="formaPagamento.set('PIX')"
+            class="py-2.5 rounded-lg text-sm font-bold border transition-all" [ngClass]="
+                  formaPagamento() === 'PIX'
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                ">
+            PIX
+          </button>
+          <button type="button" (click)="formaPagamento.set('CARTAO')"
+            class="py-2.5 rounded-lg text-sm font-bold border transition-all" [ngClass]="
+                  formaPagamento() === 'CARTAO'
+                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                ">
+            Cartão
+          </button>
+          <button type="button" (click)="formaPagamento.set('DINHEIRO')"
+            class="py-2.5 rounded-lg text-sm font-bold border transition-all" [ngClass]="
+                  formaPagamento() === 'DINHEIRO'
+                    ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                ">
+            Dinheiro
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label for="valor-pagamento-modal" class="block text-xs font-bold uppercase text-gray-600 mb-1">
+          Valor recebido agora
+        </label>
+        <div
+          class="flex items-center border border-gray-300 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-emerald-500">
+          <span class="text-gray-500 font-bold mr-2">R$</span>
+          <input id="valor-pagamento-modal" type="number" inputmode="decimal" step="0.01" min="0.01"
+            [max]="pedido().valorPendente" [ngModel]="valor()" (ngModelChange)="valor.set($event)"
+            class="w-full text-lg font-bold text-gray-900 outline-none bg-transparent" />
+        </div>
+        <p class="text-xs text-gray-500 mt-1">
+          Preenchido com o saldo restante. Altere apenas se o cliente for dividir o pagamento.
+        </p>
+      </div>
+    </div>
+
+    <!-- Rodapé -->
+    <div class="px-5 py-3 bg-gray-50 border-t border-gray-200 flex gap-2">
+      <button type="button" (click)="fechar.emit()" [disabled]="isProcessando()"
+        class="flex-1 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-bold text-sm hover:bg-gray-100">
+        Cancelar
+      </button>
+      <button type="button" (click)="aoConfirmar()" [disabled]="isProcessando()"
+        class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 disabled:opacity-50">
+        {{ isProcessando() ? 'Salvando...' : 'Confirmar' }}
+      </button>
+    </div>
+  </div>
+</div>
