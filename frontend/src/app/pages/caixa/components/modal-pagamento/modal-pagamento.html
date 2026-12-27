@@ -41,7 +41,7 @@
           Forma de Pagamento
         </label>
         <div class="grid grid-cols-3 gap-2">
-          <button type="button" (click)="formaPagamento.set('PIX')"
+          <button type="button" (click)="selecionarForma('PIX')"
             class="py-2.5 rounded-lg text-sm font-bold border transition-all" [ngClass]="
                   formaPagamento() === 'PIX'
                     ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
@@ -49,7 +49,7 @@
                 ">
             PIX
           </button>
-          <button type="button" (click)="formaPagamento.set('CARTAO')"
+          <button type="button" (click)="selecionarForma('CARTAO')"
             class="py-2.5 rounded-lg text-sm font-bold border transition-all" [ngClass]="
                   formaPagamento() === 'CARTAO'
                     ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
@@ -57,7 +57,7 @@
                 ">
             Cartão
           </button>
-          <button type="button" (click)="formaPagamento.set('DINHEIRO')"
+          <button type="button" (click)="selecionarForma('DINHEIRO')"
             class="py-2.5 rounded-lg text-sm font-bold border transition-all" [ngClass]="
                   formaPagamento() === 'DINHEIRO'
                     ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
@@ -70,7 +70,7 @@
 
       <div>
         <label for="valor-pagamento-modal" class="block text-xs font-bold uppercase text-gray-600 mb-1">
-          Valor recebido agora
+          Valor a lançar no caixa
         </label>
         <div
           class="flex items-center border border-gray-300 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-emerald-500">
@@ -83,6 +83,66 @@
           Preenchido com o saldo restante. Altere apenas se o cliente for dividir o pagamento.
         </p>
       </div>
+
+      <!-- Auxiliar de troco (somente em Dinheiro) -->
+      @if (formaPagamento() === 'DINHEIRO') {
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <label for="valor-entregue-dinheiro" class="text-xs font-bold uppercase text-amber-900">
+            Calculadora de Troco
+          </label>
+          @if (valorEntregue() !== null) {
+          <button type="button" (click)="valorEntregue.set(null)"
+            class="text-[11px] font-bold text-amber-700 hover:underline">
+            Limpar
+          </button>
+          }
+        </div>
+
+        <!-- Atalhos de cédulas -->
+        <div class="grid grid-cols-5 gap-1.5">
+          <button type="button" (click)="valorEntregue.set(valorNumerico())"
+            class="py-1.5 rounded-lg text-xs font-bold border border-amber-300 bg-white text-amber-900 hover:bg-amber-100 active:scale-95 transition-all">
+            Exato
+          </button>
+          @for (cedula of cedulas; track cedula) {
+          <button type="button" (click)="valorEntregue.set(cedula)"
+            class="py-1.5 rounded-lg text-xs font-bold border transition-all active:scale-95" [ngClass]="
+                      valorEntregue() === cedula
+                        ? 'bg-amber-600 text-white border-amber-600'
+                        : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100'
+                    ">
+            R$ {{ cedula }}
+          </button>
+          }
+        </div>
+
+        <!-- Valor entregue manual -->
+        <div
+          class="flex items-center bg-white border border-amber-300 rounded-lg px-3 py-1.5 focus-within:ring-2 focus-within:ring-amber-500">
+          <span class="text-xs font-bold text-amber-800 mr-2 whitespace-nowrap">
+            Cliente deu R$
+          </span>
+          <input id="valor-entregue-dinheiro" type="number" inputmode="decimal" step="1" min="0" placeholder="0,00"
+            [ngModel]="valorEntregue()"
+            (ngModelChange)="valorEntregue.set($event === '' || $event === null ? null : +$event)"
+            class="w-full text-base font-black text-gray-900 outline-none bg-transparent text-right tabular-nums" />
+        </div>
+
+        @if (troco(); as t) {
+        <div class="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-black" [ngClass]="
+                    t.valor >= 0
+                      ? 'bg-emerald-100 text-emerald-900'
+                      : 'bg-red-100 text-red-800'
+                  ">
+          <span>{{ t.valor >= 0 ? 'Troco a devolver' : 'Falta completar' }}</span>
+          <span class="text-base tabular-nums">
+            R$ {{ t.valor >= 0 ? (t.valor | number: '1.2-2') : (-t.valor | number: '1.2-2') }}
+          </span>
+        </div>
+        }
+      </div>
+      }
     </div>
 
     <!-- Rodapé -->

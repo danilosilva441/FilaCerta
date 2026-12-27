@@ -11,6 +11,7 @@ import com.filacerta.application.dto.response.ItemPedidoResponse;
 import com.filacerta.application.dto.response.PedidoResponse;
 import com.filacerta.domain.entity.ItemPedido;
 import com.filacerta.domain.entity.Pedido;
+import com.filacerta.domain.enums.StatusItemPedido;
 
 @Component
 public class PedidoMapper {
@@ -54,6 +55,7 @@ public class PedidoMapper {
                 .precoUnitario(item.getPrecoUnitario())
                 .status(item.getStatus())
                 .observacaoItem(item.getObservacaoItem())
+                .destinoPreparo(item.getDestinoPreparo())
                 .build();
     }
     
@@ -61,6 +63,7 @@ public class PedidoMapper {
         if (pedido == null) return null;
 
         List<ItemCozinhaResponse> itensCozinha = pedido.getItens().stream()
+        		.filter(item -> item.getStatus() != StatusItemPedido.CANCELADO && item.isCozinha())
                 .map(PedidoMapper::toItemCozinhaResponse)
                 .collect(Collectors.toList());
 

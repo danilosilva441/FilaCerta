@@ -26,6 +26,7 @@ public class PedidoResponse {
     private String codigoAcompanhamento;
     private BigDecimal valorPago;
     private BigDecimal valorPendente;
+    private FilaInfoResponse filaInfo;
 
     
  // Adicione o campo:

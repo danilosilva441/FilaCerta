@@ -52,16 +52,45 @@
             Painel de Gerenciamento
           </h1>
 
-          <span
-            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black tracking-wider shadow-sm"
-            [class]="isPausado() ? 'bg-warning text-white' : 'bg-success text-white'">
-            <span class="w-1.5 h-1.5 rounded-full bg-white" [class.animate-pulse]="isPausado()"></span>
-            {{ isPausado() ? 'COZINHA PAUSADA' : 'RECEBENDO PEDIDOS' }}
-          </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black tracking-wider shadow-sm"
+              [class]="isPausado() ? 'bg-warning text-white' : 'bg-success text-white'">
+              <span class="w-1.5 h-1.5 rounded-full bg-white" [class.animate-pulse]="isPausado()"></span>
+              {{ isPausado() ? 'COZINHA PAUSADA' : 'RECEBENDO PEDIDOS' }}
+            </span>
+
+            <app-status-conexao (atualizar)="atualizarManual()" />
+          </div>
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-3">
+      <div class="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-3">
+        <button type="button" (click)="alternarSom()" [attr.aria-pressed]="somAtivado()"
+          class="inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 rounded-lg font-bold text-sm ring-1 shadow-md shadow-black/10 transition-all active:scale-95 touch-manipulation min-h-[48px]"
+          [class]="
+           somAtivado()
+             ? 'bg-white text-primary-700 ring-white hover:bg-gray-100'
+             : 'bg-primary-800 text-white ring-white/20 hover:bg-primary-900'
+         ">
+          @if (somAtivado()) {
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            class="w-4 h-4">
+            <path d="M11 5 6 9H2v6h4l5 4V5z"></path>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span>Som ON</span>
+          } @else {
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            class="w-4 h-4">
+            <path d="M11 5 6 9H2v6h4l5 4V5z"></path>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          <span>Som OFF</span>
+          }
+        </button>
         <button type="button" (click)="pausarCozinha()" [disabled]="isProcessando()"
           class="inline-flex items-center justify-center gap-2 px-3 sm:px-5 py-2.5 rounded-lg font-bold text-sm ring-1 shadow-md shadow-black/10 transition-all active:scale-95 disabled:opacity-50 touch-manipulation min-h-[48px]"
           [class]="
@@ -71,11 +100,6 @@
             ">
           {{ isPausado() ? 'Retomar' : 'Pausar' }}
         </button>
-
-        <a routerLink="/sobre"
-          class="inline-flex items-center justify-center gap-2 px-3 sm:px-5 py-2.5 rounded-lg font-bold text-sm bg-primary-800 text-white ring-1 ring-white/20 hover:bg-primary-900 shadow-md shadow-black/10 transition-all active:scale-95 touch-manipulation min-h-[48px]">
-          Sobre
-        </a>
       </div>
     </header>
 
@@ -119,18 +143,86 @@
 
     <!-- ABA BALCÃO -->
     @if (abaAtiva() === 'BALCAO') {
-    <section class="mt-6">
+    <section class="mt-6 space-y-4">
+      <!-- Barra de filtros rápidos + Novo Pedido -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+          <button type="button" (click)="filtroBalcao.set('TODOS')"
+            class="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all touch-manipulation" [class]="
+                  filtroBalcao() === 'TODOS'
+                    ? 'bg-gray-900 text-white shadow-sm'
+                    : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                ">
+            Todos ({{ pedidosBalcao().length }})
+          </button>
+
+          <button type="button" (click)="filtroBalcao.set('BEBIDAS')"
+            class="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all touch-manipulation" [class]="
+               filtroBalcao() === 'BEBIDAS'
+                 ? 'bg-sky-600 text-white shadow-sm'
+                 : qtdBebidasPendentes() > 0
+                   ? 'bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100'
+                   : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+             ">
+            Bebidas ({{ qtdBebidasPendentes() }})
+          </button>
+
+          <button type="button" (click)="filtroBalcao.set('FALTA_PAGAR')"
+            class="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all touch-manipulation" [class]="
+                  filtroBalcao() === 'FALTA_PAGAR'
+                    ? 'bg-amber-600 text-white shadow-sm'
+                    : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                ">
+            Falta Pagar ({{ qtdFaltaPagar() }})
+          </button>
+
+          <button type="button" (click)="filtroBalcao.set('PRONTOS')"
+            class="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all touch-manipulation" [class]="
+                  filtroBalcao() === 'PRONTOS'
+                    ? 'bg-primary-600 text-white shadow-sm'
+                    : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                ">
+            Prontos ({{ qtdProntos() }})
+          </button>
+
+          <button type="button" (click)="filtroBalcao.set('MESA')"
+            class="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all touch-manipulation" [class]="
+                  filtroBalcao() === 'MESA'
+                    ? 'bg-info text-white shadow-sm'
+                    : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                ">
+            Na Mesa ({{ qtdMesa() }})
+          </button>
+        </div>
+
+        <button type="button" (click)="abrirModalNovoPedido()"
+          class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm shadow-sm active:scale-95 transition-all touch-manipulation min-h-[44px] flex-shrink-0">
+          + Novo Pedido
+        </button>
+      </div>
+
       @if (pedidosBalcao().length === 0) {
       <div
         class="flex flex-col items-center justify-center py-16 text-gray-400 bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200">
         <p class="font-bold text-lg text-gray-600">Balcão limpo</p>
         <p class="text-sm mt-1">Nenhum pedido aguardando recebimento ou entrega.</p>
       </div>
+      } @else if (pedidosFiltrados().length === 0) {
+      <div
+        class="flex flex-col items-center justify-center py-12 text-gray-400 bg-white rounded-2xl border border-gray-200">
+        <p class="font-bold text-base text-gray-600">Nenhum pedido neste filtro</p>
+        <button type="button" (click)="filtroBalcao.set('TODOS')"
+          class="mt-2 text-xs font-bold text-primary-600 hover:underline">
+          Mostrar todos os {{ pedidosBalcao().length }} pedidos
+        </button>
+      </div>
       } @else {
       <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
-        @for (pedido of pedidosBalcao(); track pedido.id) {
-        <app-balcao-pedido-card [pedido]="pedido" (receberPagamento)="pedidoParaPagamento.set($event)"
-          (avancarFluxo)="avancarFluxoBalcao($event)" (cancelar)="cancelarPedido($event)" />
+        @for (pedido of pedidosFiltrados(); track pedido.id) {
+        <app-balcao-pedido-card [pedido]="pedido" [agoraMs]="agoraMs()" [entregandoItemId]="entregandoItemId()"
+          (receberPagamento)="pedidoParaPagamento.set($event)" (adicionarItens)="abrirModalAdicionarItens($event)"
+          (entregarItemBalcao)="entregarItemBalcao($event)" (avancarFluxo)="avancarFluxoBalcao($event)"
+          (cancelar)="cancelarPedido($event)" />
         }
       </div>
       }
@@ -162,4 +254,10 @@
 @if (pedidoParaPagamento(); as pedido) {
 <app-modal-pagamento [pedido]="pedido" [isProcessando]="isProcessando()" (fechar)="pedidoParaPagamento.set(null)"
   (confirmar)="confirmarRegistroPagamento($event)" />
+}
+
+@if (modalLancamentoAberto()) {
+<app-modal-lancamento-balcao [produtos]="produtosDisponiveis()" [carregandoProdutos]="carregandoProdutos()"
+  [isProcessando]="isProcessando()" [pedidoAlvo]="pedidoParaAcrescimo()" (fechar)="fecharModalLancamento()"
+  (confirmarNovoPedido)="confirmarNovoPedidoBalcao($event)" (confirmarAcrescimo)="confirmarAcrescimoItens($event)" />
 }

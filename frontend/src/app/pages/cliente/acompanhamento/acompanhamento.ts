@@ -12,14 +12,19 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { debounceTime } from 'rxjs';
 
-import { PedidoResponse } from '../../../core/models/pedido.model';
+import { MarcoFila, PedidoResponse } from '../../../core/models/pedido.model';
 import { AudioService } from '../../../core/services/audio.service';
 import { ModalService } from '../../../core/services/modal.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PedidoService } from '../../../core/services/pedido.service';
 import { WebsocketService } from '../../../core/services/websocket.service';
+
+interface WakeLockSentinelLike {
+  released?: boolean;
+  release(): Promise<void>;
+}
 
 const MENSAGENS: Record<string, string> = {
   RECEBIDO: 'Pedido recebido! Aguardando preparo...',
@@ -30,9 +35,12 @@ const MENSAGENS: Record<string, string> = {
   CANCELADO: 'Pedido cancelado.',
 };
 
-const STATUS_FINAIS = ['CANCELADO', 'ENTREGUE'] as const;
-const INTERVALO_POLLING = 5000;
-const TIMEOUT_REQ = 5000;
+const MARCOS_ALERTAVEIS: ReadonlySet<MarcoFila> = new Set([
+  'CHEGANDO_PERTO',
+  'PROXIMO',
+  'NA_CHAPA',
+  'PRONTO',
+]);
 
 @Component({
   selector: 'app-acompanhamento',
@@ -43,7 +51,6 @@ const TIMEOUT_REQ = 5000;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AcompanhamentoComponent implements OnInit, OnDestroy {
-  // ====== Injeções ======
   private readonly route = inject(ActivatedRoute);
   private readonly pedidoService = inject(PedidoService);
   private readonly modalService = inject(ModalService);
@@ -58,8 +65,12 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
   readonly pedido = signal<PedidoResponse | null>(null);
   readonly statusMensagem = signal('Carregando pedido...');
   readonly erroRede = signal(false);
+  readonly alertasAtivos = this.audioService.audioDesbloqueado;
+  readonly telaMantidaAcesa = signal(false);
 
   // ====== Computed ======
+  readonly filaInfo = computed(() => this.pedido()?.filaInfo ?? null);
+
   readonly isFinalizado = computed(() => {
     const status = this.pedido()?.status;
     return status === 'CANCELADO' || status === 'ENTREGUE' || status === 'SERVIDO';
@@ -75,78 +86,124 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
   mostrarNovoPedido(): boolean {
     const p = this.pedido();
     if (!p) return false;
-
-    // Só permite largar esta tela e fazer um novo pedido se a conta atual
-    // já foi totalmente finalizada e paga (ENTREGUE) ou se foi CANCELADA.
     return p.status === 'ENTREGUE' || p.status === 'CANCELADO';
   }
 
   // ====== Controle interno ======
-  // Mude de pedidoId (number) para codigoAcompanhamento (string)
   private codigoAcompanhamento: string | null = null;
-  private pedidoSubscription?: Subscription;
+  private wakeLockSentinel: WakeLockSentinelLike | null = null;
+  private cargaInicialConcluida = false;
+  private marcosDisparados = new Set<string>();
 
-  // ====== Lifecycle ======
+  private readonly aoMudarVisibilidade = (): void => {
+    if (document.visibilityState !== 'visible') return;
+    this.carregarPedido();
+    if (this.alertasAtivos() && !this.isFinalizado()) {
+      void this.ativarWakeLock();
+    }
+  };
+
   ngOnInit(): void {
-    // Leia 'codigo' da URL e remova a conversão Number()
     const codigo = this.route.snapshot.paramMap.get('codigo');
 
     if (codigo) {
       this.codigoAcompanhamento = codigo;
-
+      this.carregarMarcosDisparados(codigo);
       this.carregarPedido();
 
-      this.pedidoSubscription = this.websocketService.pedidos$.subscribe(() => {
-        this.carregarPedido();
-      });
+      this.websocketService.pedidos$
+        .pipe(debounceTime(150), takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.carregarPedido());
+
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', this.aoMudarVisibilidade);
+      }
     }
   }
 
+  ngOnDestroy(): void {
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('visibilitychange', this.aoMudarVisibilidade);
+    }
+    void this.liberarWakeLock();
+  }
+
+  // ====== Alertas Sonoros + Wake Lock ======
+  async ativarAlertas(): Promise<void> {
+    const ok = await this.audioService.desbloquear(true);
+    await this.ativarWakeLock();
+
+    if (ok) {
+      this.notificationService.sucesso(
+        'Alertas ativados!',
+        'Deixe o volume alto. Avisaremos conforme sua vez chegar.',
+      );
+    }
+    this.cdr.detectChanges();
+  }
+
+  testarSomAlerta(): void {
+    this.audioService.tocarAlertaFila('TESTE');
+  }
+
+  private async ativarWakeLock(): Promise<void> {
+    if (typeof navigator === 'undefined') return;
+    const nav = navigator as Navigator & {
+      wakeLock?: { request(type: 'screen'): Promise<WakeLockSentinelLike> };
+    };
+    if (!nav.wakeLock) return;
+
+    try {
+      this.wakeLockSentinel = await nav.wakeLock.request('screen');
+      this.telaMantidaAcesa.set(true);
+    } catch {
+      this.telaMantidaAcesa.set(false);
+    }
+  }
+
+  private async liberarWakeLock(): Promise<void> {
+    if (!this.wakeLockSentinel) return;
+    try {
+      await this.wakeLockSentinel.release();
+    } catch {
+      /* ignore */
+    } finally {
+      this.wakeLockSentinel = null;
+      this.telaMantidaAcesa.set(false);
+    }
+  }
+
+  // ====== Carregamento ======
   carregarPedido(): void {
     if (!this.codigoAcompanhamento) return;
 
-    this.pedidoService.acompanharPedido(this.codigoAcompanhamento).subscribe({
-      next: (pedido) => {
-        // FILTRO: Joga fora os itens cancelados para o cliente não ver
-        pedido.itens = pedido.itens.filter((item: any) => item.status !== 'CANCELADO');
-
-        this.processarAtualizacao(pedido);
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error('Erro ao atualizar pedido:', err);
-
-        // Se o Java disser que não encontrou (404) ou der erro de negócio (400)
-        if (err.status === 404 || err.status === 400 || err.status === 500) {
-          console.log('Pedido não existe mais no backend. Limpando aparelho...');
-
-          // 1. Apaga a lembrança do pedido fantasma
-          localStorage.removeItem('filacerta_pedido_ativo');
-
-          // 2. Avisa o cliente
-          this.notificationService.aviso(
-            'Atenção',
-            'Seu pedido foi finalizado ou não foi encontrado.',
-          );
-
-          // 3. Joga ele de volta pro cardápio para pedir de novo
-          void this.router.navigate(['/cliente/cardapio']);
-        } else {
-          // Se for só a internet do celular que oscilou (status 0), não desloga ele
-          this.erroRede.set(true);
-          this.statusMensagem.set('Sem conexão. Tentando reconectar...');
+    this.pedidoService
+      .acompanharPedido(this.codigoAcompanhamento)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (pedido) => {
+          pedido.itens = pedido.itens.filter((item) => item.status !== 'CANCELADO');
+          this.processarAtualizacao(pedido);
           this.cdr.detectChanges();
-        }
-      },
-    });
+        },
+        error: (err) => {
+          if (err.status === 404 || err.status === 400 || err.status === 500) {
+            localStorage.removeItem('filacerta_pedido_ativo');
+            this.notificationService.aviso(
+              'Atenção',
+              'Seu pedido foi finalizado ou não foi encontrado.',
+            );
+            void this.router.navigate(['/cliente/cardapio']);
+          } else {
+            this.erroRede.set(true);
+            this.statusMensagem.set('Sem conexão. Tentando reconectar...');
+            this.cdr.detectChanges();
+          }
+        },
+      });
   }
 
-  ngOnDestroy(): void {
-    // Não esqueça de desligar o rádio quando o cliente fechar a tela!
-    this.pedidoSubscription?.unsubscribe();
-  }
-
-  // ====== Processamento de updates ======
+  // ====== Processamento de updates e marcos da fila ======
   private processarAtualizacao(pedido: PedidoResponse): void {
     const anterior = this.pedido();
 
@@ -154,36 +211,88 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
     this.pedido.set(pedido);
     this.statusMensagem.set(MENSAGENS[pedido.status] ?? 'Aguarde...');
 
-    // Toca o alerta ao confirmar pagamento total, parcial ou quitação de acréscimo
+    const marcoAtual = pedido.filaInfo?.marco;
+    let disparouAlertaMarco = false;
+
+    if (marcoAtual && MARCOS_ALERTAVEIS.has(marcoAtual)) {
+      if (!this.cargaInicialConcluida) {
+        // Na 1ª carga, marca o estado atual para não apitar ao abrir a página
+        this.registrarMarcoDisparado(marcoAtual);
+      } else if (!this.marcosDisparados.has(marcoAtual)) {
+        this.registrarMarcoDisparado(marcoAtual);
+        this.dispararAlertaDoMarco(marcoAtual);
+        disparouAlertaMarco = true;
+      }
+    }
+
+    // Alerta para pagamento confirmado ou servido (sem duplicar se já tocou marco agora)
     const recebeuPagamentoNovo =
       anterior != null &&
       ((pedido.valorPago ?? 0) > (anterior.valorPago ?? 0) ||
         (anterior.statusPagamento !== 'PAGO' && pedido.statusPagamento === 'PAGO'));
 
-    if (recebeuPagamentoNovo) {
-      this.tocarAlerta();
+    const ficouServido = anterior != null && anterior.status !== 'SERVIDO' && pedido.status === 'SERVIDO';
+
+    if (!disparouAlertaMarco && (recebeuPagamentoNovo || ficouServido)) {
+      this.audioService.tocarSino();
     }
 
-    // Pedido ficou pronto
-    if (anterior?.status !== 'PRONTO' && pedido.status === 'PRONTO') {
-      this.tocarAlerta();
-    }
+    this.cargaInicialConcluida = true;
 
-    // Pedido ficou servido (mesa)
-    if (anterior?.status !== 'SERVIDO' && pedido.status === 'SERVIDO') {
-      this.tocarAlerta();
-    }
-
-    // ---> NOVA REGRA: LIMPA O APARELHO SE O PEDIDO ACABOU <---
     if (pedido.status === 'ENTREGUE' || pedido.status === 'CANCELADO') {
       localStorage.removeItem('filacerta_pedido_ativo');
       sessionStorage.removeItem('filacerta_modo_acrescimo');
+      if (this.codigoAcompanhamento) {
+        sessionStorage.removeItem(`filacerta_marcos_${this.codigoAcompanhamento}`);
+      }
+      void this.liberarWakeLock();
     }
   }
 
-  // ====== Alerta (som + vibração) ======
-  private tocarAlerta(): void {
-    this.audioService.tocarSino();
+  private dispararAlertaDoMarco(marco: MarcoFila): void {
+    switch (marco) {
+      case 'CHEGANDO_PERTO':
+        this.audioService.tocarAlertaFila('CHEGANDO_PERTO');
+        this.notificationService.info('Quase sua vez!', 'Faltam apenas 2 pedidos na sua frente.');
+        break;
+      case 'PROXIMO':
+        this.audioService.tocarAlertaFila('PROXIMO');
+        this.notificationService.aviso('Você é o próximo!', 'Seu pedido vai para a chapa já já.');
+        break;
+      case 'NA_CHAPA':
+        this.audioService.tocarAlertaFila('NA_CHAPA');
+        this.notificationService.info('Na chapa!', 'Seu lanche começou a ser preparado.');
+        break;
+      case 'PRONTO':
+        this.audioService.tocarAlertaFila('PRONTO');
+        this.notificationService.sucesso('Pedido PRONTO!', 'Pode retirar no balcão.');
+        break;
+    }
+  }
+
+  private carregarMarcosDisparados(codigo: string): void {
+    try {
+      const salvo = sessionStorage.getItem(`filacerta_marcos_${codigo}`);
+      if (salvo) {
+        const lista = JSON.parse(salvo) as string[];
+        this.marcosDisparados = new Set(lista);
+      }
+    } catch {
+      this.marcosDisparados = new Set();
+    }
+  }
+
+  private registrarMarcoDisparado(marco: MarcoFila): void {
+    this.marcosDisparados.add(marco);
+    if (!this.codigoAcompanhamento) return;
+    try {
+      sessionStorage.setItem(
+        `filacerta_marcos_${this.codigoAcompanhamento}`,
+        JSON.stringify(Array.from(this.marcosDisparados)),
+      );
+    } catch {
+      /* ignore */
+    }
   }
 
   // ====== Cancelamento ======
@@ -209,8 +318,7 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
         next: () => {
           const pedidoAtual = this.pedido();
           if (pedidoAtual) {
-            const atualizado = { ...pedidoAtual, status: 'CANCELADO' };
-            this.pedido.set(atualizado);
+            this.pedido.set({ ...pedidoAtual, status: 'CANCELADO' });
             this.statusMensagem.set(MENSAGENS['CANCELADO']);
           }
           this.notificationService.info('Pedido cancelado', 'Esperamos você na próxima!');
@@ -225,18 +333,6 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
   }
 
   // ====== Helpers pro template ======
-  getIconeStatus(status: string): string {
-    const mapa: Record<string, string> = {
-      RECEBIDO: '📋',
-      PREPARANDO: '🔥',
-      PRONTO: '✅',
-      SERVIDO: '🍽️',
-      ENTREGUE: '🛍️',
-      CANCELADO: '❌',
-    };
-    return mapa[status] ?? '⏳';
-  }
-
   getCorCirculo(status: string): string {
     switch (status) {
       case 'RECEBIDO':
@@ -247,7 +343,7 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
         return 'circle-pronto';
       case 'SERVIDO':
         return 'circle-servido';
-      case 'ENTREGUE': // ← ADICIONAR ESTE
+      case 'ENTREGUE':
         return 'circle-entregue';
       case 'CANCELADO':
         return 'circle-cancelado';
@@ -255,15 +351,14 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
         return 'circle-neutro';
     }
   }
-  /** Controla se a lista de itens está expandida */
+
   itensExpandidos = true;
 
-  /** Alterna entre expandir/recolher */
   toggleItens(): void {
     this.itensExpandidos = !this.itensExpandidos;
   }
+
   editarPedido(): void {
-    // Só deixa editar se a cozinha não tocou
     if (this.pedido()?.status !== 'RECEBIDO') {
       this.notificationService.aviso(
         'Atenção',
@@ -271,11 +366,7 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
       );
       return;
     }
-
-    // Dá o "crachá" para o cliente poder entrar no cardápio de novo
     sessionStorage.setItem('filacerta_modo_edicao', 'true');
-
-    // Leva ele de volta pro cardápio!
     void this.router.navigate(['/cliente/cardapio']);
   }
 
@@ -283,33 +374,11 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
     localStorage.removeItem('filacerta_pedido_ativo');
     sessionStorage.removeItem('filacerta_modo_edicao');
     sessionStorage.removeItem('filacerta_modo_acrescimo');
-
     void this.router.navigate(['/cliente/cardapio']);
   }
 
   adicionarMaisItens(): void {
-    // Dá o crachá avisando que é um acréscimo de conta
     sessionStorage.setItem('filacerta_modo_acrescimo', 'true');
     void this.router.navigate(['/cliente/cardapio']);
-  }
-
-  getStepClass(statusAtual: string, passo: number): string {
-    // Normalizamos o status para bater com as 4 etapas
-    let status = statusAtual.toUpperCase();
-    if (status === 'AGUARDANDO') status = 'RECEBIDO';
-    if (status === 'SERVIDO') status = 'ENTREGUE';
-    if (status === 'CANCELADO') return 'step-cancelled';
-
-    const ordem = ['RECEBIDO', 'PREPARANDO', 'PRONTO', 'ENTREGUE'];
-    const indexAtual = ordem.indexOf(status);
-    const indexPasso = passo - 1;
-
-    if (indexPasso < indexAtual) {
-      return 'step-completed'; // Verde
-    } else if (indexPasso === indexAtual) {
-      return 'step-current'; // Laranja
-    } else {
-      return 'step-pending'; // Cinzento claro
-    }
   }
 }

@@ -1,3 +1,5 @@
+import { DestinoPreparo } from "./produto.model";
+
 export interface ItemPedidoRequest {
   produtoId: number;
   quantidade: number;
@@ -20,6 +22,7 @@ export interface ItemPedidoResponse {
   quantidade: number;
   precoUnitario: number;
   status: 'PENDENTE' | 'PREPARANDO' | 'PRONTO' | 'CANCELADO' | 'ENTREGUE';
+  destinoPreparo?: DestinoPreparo;
   observacaoItem?: string;
 }
 
@@ -41,6 +44,9 @@ export interface PedidoResponse {
   dataHoraPedido: string;
   codigoAcompanhamento: string;
   itens: ItemPedidoResponse[];
+  marcoFila: MarcoFila;
+  filaInfoResponse: FilaInfoResponse;
+  filaInfo?: FilaInfoResponse;
 }
 
 export interface RegistrarPagamentoRequest {
@@ -50,4 +56,24 @@ export interface RegistrarPagamentoRequest {
 
 export interface AtualizarPedidoRequest {
   itens: ItemPedidoRequest[];
+}
+
+export type MarcoFila =
+  | 'AGUARDANDO'
+  | 'CHEGANDO_PERTO'
+  | 'PROXIMO'
+  | 'NA_CHAPA'
+  | 'PRONTO'
+  | 'SO_BALCAO'
+  | 'FINALIZADO';
+
+export interface FilaInfoResponse {
+  posicaoNaFila: number;
+  totalNaFila: number;
+  pedidosNaFrente: number;
+  itensPreparoNaFrente: number;
+  tempoEstimadoMin: number;
+  tempoEstimadoMax: number;
+  marco: MarcoFila;
+  mensagemFila: string;
 }

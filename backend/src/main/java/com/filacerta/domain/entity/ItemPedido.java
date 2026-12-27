@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.filacerta.domain.enums.DestinoPreparo;
 import com.filacerta.domain.enums.StatusItemPedido;
 
 import jakarta.persistence.Column;
@@ -66,5 +67,20 @@ public class ItemPedido {
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
+    }
+    
+    public DestinoPreparo getDestinoPreparo() {
+        if (this.produto == null || this.produto.getDestinoPreparo() == null) {
+            return DestinoPreparo.COZINHA;
+        }
+        return this.produto.getDestinoPreparo();
+    }
+
+    public boolean isCozinha() {
+        return getDestinoPreparo() == DestinoPreparo.COZINHA;
+    }
+
+    public boolean isBalcao() {
+        return getDestinoPreparo() == DestinoPreparo.BALCAO;
     }
 }

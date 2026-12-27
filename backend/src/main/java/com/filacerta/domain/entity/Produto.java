@@ -3,8 +3,12 @@ package com.filacerta.domain.entity;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import com.filacerta.domain.enums.DestinoPreparo;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -27,60 +31,70 @@ import lombok.NoArgsConstructor;
 @Table(name = "produtos")
 public class Produto {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
 
-    @Column(nullable = false, length = 100)
-    private String nome;
+	@Column(nullable = false, length = 100)
+	private String nome;
 
-    @Column(length = 500)
-    private String descricao;
+	@Column(length = 500)
+	private String descricao;
 
-    @Column(nullable = false, precision = 10, scale = 2)
-    private BigDecimal preco;
+	@Column(nullable = false, precision = 10, scale = 2)
+	private BigDecimal preco;
 
-    @Column(name = "tempo_preparo_minutos", nullable = false)
-    private Integer tempoPreparoMinutos;
+	@Column(name = "tempo_preparo_minutos", nullable = false)
+	private Integer tempoPreparoMinutos;
 
-    @Column(nullable = false)
-    @Builder.Default
-    private Boolean disponivel = true;
+	@Enumerated(EnumType.STRING)
+	@Column(name = "destino_preparo", nullable = false, length = 20, columnDefinition = "varchar(20) not null default 'COZINHA'")
+	@Builder.Default
+	private DestinoPreparo destinoPreparo = DestinoPreparo.COZINHA;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+	@Column(nullable = false)
+	@Builder.Default
+	private Boolean disponivel = true;
 
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
-    
-    @ManyToOne
-    @JoinColumn(name = "categoria_id")
-    private Categoria categoria;
+	@Column(name = "created_at", nullable = false, updatable = false)
+	private LocalDateTime createdAt;
 
-    @Column(name = "quantidade_disponivel")
-    private Integer quantidadeDisponivel;
+	@Column(name = "updated_at")
+	private LocalDateTime updatedAt;
 
-    @Column(name = "limite_diario")
-    private Integer limiteDiario;
-    
-    @Version
-    private Integer versao = 0;
+	@ManyToOne
+	@JoinColumn(name = "categoria_id")
+	private Categoria categoria;
 
-    @Column(name = "ativo", columnDefinition = "boolean default true")
-    @Builder.Default
-    private boolean ativo = true;
+	@Column(name = "quantidade_disponivel")
+	private Integer quantidadeDisponivel;
 
-    // Callbacks do JPA para preencher as datas automaticamente
-    @PrePersist
-    protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
-        if (this.tempoPreparoMinutos == null) {
-            this.tempoPreparoMinutos = 0;
-        }
-    }
+	@Column(name = "limite_diario")
+	private Integer limiteDiario;
 
-    @PreUpdate
-    protected void onUpdate() {
-        this.updatedAt = LocalDateTime.now();
-    }
+	@Version
+	private Integer versao = 0;
+
+	@Column(name = "ativo", columnDefinition = "boolean default true")
+	@Builder.Default
+	private boolean ativo = true;
+
+	// Callbacks do JPA para preencher as datas automaticamente
+	@PrePersist
+	protected void onCreate() {
+		this.createdAt = LocalDateTime.now();
+
+		if (this.destinoPreparo == null) {
+			this.destinoPreparo = DestinoPreparo.COZINHA;
+		}
+		if (this.tempoPreparoMinutos == null) {
+			this.tempoPreparoMinutos = 0;
+		}
+
+	}
+
+	@PreUpdate
+	protected void onUpdate() {
+		this.updatedAt = LocalDateTime.now();
+	}
 }

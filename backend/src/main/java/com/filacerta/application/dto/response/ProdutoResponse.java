@@ -2,6 +2,8 @@ package com.filacerta.application.dto.response;
 
 import java.math.BigDecimal;
 
+import com.filacerta.domain.enums.DestinoPreparo;
+
 import lombok.Builder;
 import lombok.Data;
 
@@ -18,4 +20,5 @@ public class ProdutoResponse {
     private Boolean disponivel;
     private boolean ativo;
     private Integer versao;
+    private DestinoPreparo destinoPreparo;
 }

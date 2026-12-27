@@ -1,9 +1,12 @@
 package com.filacerta.application.dto.response;
 
+import java.math.BigDecimal;
+
+import com.filacerta.domain.enums.DestinoPreparo;
 import com.filacerta.domain.enums.StatusItemPedido;
+
 import lombok.Builder;
 import lombok.Data;
-import java.math.BigDecimal;
 
 @Data
 @Builder
@@ -15,4 +18,5 @@ public class ItemPedidoResponse {
     private BigDecimal precoUnitario;
     private StatusItemPedido status;
     private String observacaoItem;
+    private DestinoPreparo destinoPreparo;
 }

@@ -52,6 +52,7 @@ public class PedidoService {
 	private final ItemPedidoRepository itemPedidoRepository;
 	private final SimpMessagingTemplate messagingTemplate;
 	private final CaixaDiarioRepository caixaDiarioRepository;
+	private final FilaEstimativaService filaEstimativaService;
 
 	@Retryable(retryFor = ObjectOptimisticLockingFailureException.class, maxAttempts = 3, backoff = @Backoff(delay = 200))
 	@Transactional
@@ -108,6 +109,11 @@ public class PedidoService {
 
 		pedido.calcularValorTotal();
 
+		if (!pedido.temItensAtivosCozinha() && pedido.temAlgumItemAtivo()) {
+			pedido.setStatus(StatusPedido.PRONTO);
+			pedido.setDataHoraPronto(LocalDateTime.now());
+		}
+
 		if (pedido.getStatusPagamento() == StatusPagamento.PAGO) {
 			quitarSaldoPendente(pedido);
 		}
@@ -154,15 +160,17 @@ public class PedidoService {
 	public PedidoResponse buscarPorCodigo(String codigo) {
 		Pedido pedido = pedidoRepository.findByCodigoAcompanhamento(codigo)
 				.orElseThrow(() -> new NegocioException("Pedido não encontrado."));
-		return PedidoMapper.toResponse(pedido);
+		PedidoResponse response = PedidoMapper.toResponse(pedido);
+		response.setFilaInfo(filaEstimativaService.calcularParaPedido(pedido));
+		return response;
 	}
 
 	@Transactional(readOnly = true)
 	public List<FilaCozinhaResponse> buscarFilaCozinha() {
-		List<Pedido> pedidosAtivos = pedidoRepository
-				.findAll().stream().filter(p -> p.getStatus() == StatusPedido.RECEBIDO
-						|| p.getStatus() == StatusPedido.PREPARANDO || p.getStatus() == StatusPedido.PRONTO)
-				.collect(Collectors.toList());
+		List<Pedido> pedidosAtivos = pedidoRepository.findAll().stream()
+				.filter(p -> p.getStatus() == StatusPedido.RECEBIDO || p.getStatus() == StatusPedido.PREPARANDO
+						|| p.getStatus() == StatusPedido.PRONTO)
+				.filter(Pedido::temItensAtivosCozinha).collect(Collectors.toList());
 
 		return pedidosAtivos.stream()
 				.sorted(Comparator.comparing(this::temHamburguer, Comparator.reverseOrder())
@@ -171,7 +179,7 @@ public class PedidoService {
 	}
 
 	private boolean temHamburguer(Pedido pedido) {
-		return pedido.getItens().stream()
+		return pedido.getItens().stream().filter(item -> item.getStatus() != StatusItemPedido.CANCELADO)
 				.anyMatch(item -> item.getProduto() != null && item.getProduto().getCategoria() != null
 						&& "Hamburguer".equalsIgnoreCase(item.getProduto().getCategoria().getNome()));
 	}
@@ -198,8 +206,6 @@ public class PedidoService {
 			if (produto.getQuantidadeDisponivel() != null) {
 				produto.setQuantidadeDisponivel(produto.getQuantidadeDisponivel() + item.getQuantidade());
 			}
-			// Recalcula ignorando itens CANCELADO e ajusta o status de pagamento (ex: volta
-			// para PAGO)
 			pedido.calcularValorTotal();
 			pedido.recalcularStatusPagamento();
 		}
@@ -208,9 +214,13 @@ public class PedidoService {
 			pedido.setStatus(StatusPedido.PREPARANDO);
 		}
 
-		if (pedido.todosItensProntos()) {
+		if (!pedido.temAlgumItemAtivo()) {
+			pedido.setStatus(StatusPedido.CANCELADO);
+		} else if (pedido.todosItensProntos()) {
 			pedido.setStatus(StatusPedido.PRONTO);
-			pedido.setDataHoraPronto(LocalDateTime.now());
+			if (pedido.getDataHoraPronto() == null) {
+				pedido.setDataHoraPronto(LocalDateTime.now());
+			}
 		}
 
 		pedidoRepository.save(pedido);
@@ -230,7 +240,7 @@ public class PedidoService {
 				.filter(p -> p.getStatus() != StatusPedido.CANCELADO && p.getStatus() != StatusPedido.ENTREGUE)
 				.filter(p -> p.getStatusPagamento() == StatusPagamento.AGUARDANDO
 						|| p.getStatusPagamento() == StatusPagamento.PARCIAL || p.getStatus() == StatusPedido.PRONTO
-						|| p.getStatus() == StatusPedido.SERVIDO)
+						|| p.getStatus() == StatusPedido.SERVIDO || p.temItensBalcaoPendentes())
 				.sorted(Comparator.comparing(Pedido::getDataHoraPedido).reversed()).map(PedidoMapper::toResponse)
 				.collect(Collectors.toList());
 	}
@@ -264,15 +274,62 @@ public class PedidoService {
 				pedido.setStatus(StatusPedido.SERVIDO);
 			} else {
 				pedido.setStatus(StatusPedido.ENTREGUE);
+				marcarItensBalcaoComoEntregues(pedido);
 				quitarSaldoPendente(pedido);
 			}
 		} else if (pedido.getStatus() == StatusPedido.SERVIDO) {
 			pedido.setStatus(StatusPedido.ENTREGUE);
+			marcarItensBalcaoComoEntregues(pedido);
 			quitarSaldoPendente(pedido);
 		}
 
 		pedidoRepository.save(pedido);
 		notificarAtualizacao();
+	}
+
+	@Transactional
+	public PedidoResponse entregarItemBalcao(Long pedidoId, Long itemId) {
+		Pedido pedido = pedidoRepository.findById(pedidoId)
+				.orElseThrow(() -> new NegocioException("Pedido não encontrado: " + pedidoId));
+
+		if (pedido.getStatus() == StatusPedido.CANCELADO || pedido.getStatus() == StatusPedido.ENTREGUE) {
+			throw new NegocioException("Este pedido já foi finalizado ou cancelado.");
+		}
+
+		ItemPedido item = pedido.getItens().stream().filter(i -> i.getId().equals(itemId)).findFirst()
+				.orElseThrow(() -> new NegocioException("Item não encontrado: " + itemId));
+
+		if (!item.isBalcao()) {
+			throw new NegocioException("Apenas itens de balcão podem ser entregues diretamente por esta ação.");
+		}
+		if (item.getStatus() == StatusItemPedido.CANCELADO) {
+			throw new NegocioException("Este item foi cancelado.");
+		}
+
+		item.setStatus(StatusItemPedido.ENTREGUE);
+
+		// Se o pedido só tinha itens de balcão e todas as bebidas já foram entregues:
+		if (!pedido.temItensAtivosCozinha() && !pedido.temItensBalcaoPendentes()) {
+			if (String.valueOf(pedido.getTipo()).equals("COMER_AQUI")) {
+				if (pedido.getStatus() == StatusPedido.PRONTO) {
+					pedido.setStatus(StatusPedido.SERVIDO);
+				}
+			} else if (pedido.getStatusPagamento() == StatusPagamento.PAGO) {
+				pedido.setStatus(StatusPedido.ENTREGUE);
+			}
+		}
+
+		Pedido salvo = pedidoRepository.save(pedido);
+		notificarAtualizacao();
+		return PedidoMapper.toResponse(salvo);
+	}
+
+	private void marcarItensBalcaoComoEntregues(Pedido pedido) {
+		for (ItemPedido item : pedido.getItens()) {
+			if (item.isBalcao() && item.getStatus() != StatusItemPedido.CANCELADO) {
+				item.setStatus(StatusItemPedido.ENTREGUE);
+			}
+		}
 	}
 
 	@Transactional
@@ -293,6 +350,9 @@ public class PedidoService {
 		}
 
 		for (ItemPedido item : pedido.getItens()) {
+			if (item.getStatus() == StatusItemPedido.CANCELADO) {
+				continue;
+			}
 			Produto produto = item.getProduto();
 			if (produto.getQuantidadeDisponivel() != null) {
 				produto.setQuantidadeDisponivel(produto.getQuantidadeDisponivel() + item.getQuantidade());
@@ -315,6 +375,9 @@ public class PedidoService {
 		}
 
 		for (ItemPedido item : pedido.getItens()) {
+			if (item.getStatus() == StatusItemPedido.CANCELADO) {
+				continue;
+			}
 			Produto produto = item.getProduto();
 			if (produto.getQuantidadeDisponivel() != null) {
 				produto.setQuantidadeDisponivel(produto.getQuantidadeDisponivel() + item.getQuantidade());
@@ -347,6 +410,14 @@ public class PedidoService {
 
 		pedido.calcularValorTotal();
 		pedido.recalcularStatusPagamento();
+
+		if (!pedido.temItensAtivosCozinha() && pedido.temAlgumItemAtivo()) {
+			pedido.setStatus(StatusPedido.PRONTO);
+			if (pedido.getDataHoraPronto() == null) {
+				pedido.setDataHoraPronto(LocalDateTime.now());
+			}
+		}
+
 		pedidoRepository.save(pedido);
 		notificarAtualizacao();
 
@@ -374,6 +445,8 @@ public class PedidoService {
 			throw new NegocioException("Este pedido já foi finalizado. Por favor, inicie um novo pedido.");
 		}
 
+		boolean entrouItemCozinha = false;
+
 		for (var itemReq : request.itens()) {
 			Produto produto = produtoRepository.findById(itemReq.getProdutoId())
 					.orElseThrow(() -> new NegocioException("Produto não encontrado."));
@@ -393,16 +466,21 @@ public class PedidoService {
 			novoItem.setObservacaoItem(itemReq.getObservacaoItem());
 			novoItem.setStatus(StatusItemPedido.PENDENTE);
 
+			if (novoItem.isCozinha()) {
+				entrouItemCozinha = true;
+			}
+
 			itemPedidoRepository.save(novoItem);
 			pedido.getItens().add(novoItem);
 		}
 
 		pedido.calcularValorTotal();
-		// Se já tinha R$ 20 pagos e entraram R$ 16, vira PARCIAL automaticamente
 		pedido.recalcularStatusPagamento();
 
-		if (pedido.getStatus() == StatusPedido.PRONTO || pedido.getStatus() == StatusPedido.SERVIDO) {
+		if (entrouItemCozinha
+				&& (pedido.getStatus() == StatusPedido.PRONTO || pedido.getStatus() == StatusPedido.SERVIDO)) {
 			pedido.setStatus(StatusPedido.PREPARANDO);
+			pedido.setDataHoraPronto(null);
 		}
 
 		Pedido pedidoSalvo = pedidoRepository.save(pedido);

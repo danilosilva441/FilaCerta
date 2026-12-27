@@ -4,11 +4,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 
-import { Produto } from '../../../core/models/produto.model';
+import { Produto, DestinoPreparo } from '../../../core/models/produto.model';
 import { CategoriaService } from '../../../core/services/categoria.service';
 import { ModalService } from '../../../core/services/modal.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ProdutoService } from '../../../core/services/produto.service';
+
 
 @Component({
   selector: 'app-painel-produtos',
@@ -41,6 +42,7 @@ export class PainelProdutosComponent implements OnInit {
     preco: 0,
     categoriaId: null,
     tempoPreparoMinutos: 0,
+    destinoPreparo: 'COZINHA' as DestinoPreparo,
     disponivel: true,
     quantidadeDisponivel: null,
     versao: 0,
@@ -202,6 +204,7 @@ export class PainelProdutosComponent implements OnInit {
       preco: null,
       categoriaId: null,
       tempoPreparoMinutos: 5,
+      destinoPreparo: 'COZINHA' as DestinoPreparo,
       disponivel: true,
       quantidadeDisponivel: null,
     });
@@ -224,8 +227,9 @@ export class PainelProdutosComponent implements OnInit {
       nome: produto.nome,
       descricao: produto.descricao,
       preco: produto.preco,
-      categoriaId: idDaCategoria, // Agora o Angular vai encontrar a variável!
-      tempoPreparoMinutos: produto.tempoPreparoMinutos,
+      categoriaId: idDaCategoria,
+      tempoPreparoMinutos: produto.tempoPreparoMinutos ?? 0,
+      destinoPreparo: (produto.destinoPreparo || 'COZINHA') as DestinoPreparo,
       disponivel: produto.disponivel,
       quantidadeDisponivel: produto.quantidadeDisponivel,
       versao: produto.versao,
@@ -235,6 +239,15 @@ export class PainelProdutosComponent implements OnInit {
 
   fecharModal(): void {
     this.isModalAberto.set(false);
+  }
+
+  selecionarDestinoPreparo(destino: DestinoPreparo): void {
+    this.produtoForm.update((atual) => ({
+      ...atual,
+      destinoPreparo: destino,
+      tempoPreparoMinutos:
+        destino === 'BALCAO' ? 0 : atual.tempoPreparoMinutos || 5,
+    }));
   }
 
   // === Operações de CRUD ===
@@ -299,11 +312,9 @@ export class PainelProdutosComponent implements OnInit {
       preco: produto.preco,
       categoriaId: produto.categoria?.id || produto.categoriaId || 1,
       tempoPreparoMinutos: produto.tempoPreparoMinutos || 0,
+      destinoPreparo: produto.destinoPreparo || 'COZINHA',
       quantidadeDisponivel: produto.quantidadeDisponivel,
-
-      // INVERTE A DISPONIBILIDADE
       disponivel: !produto.disponivel,
-
       versao: produto.versao || 0,
     };
 

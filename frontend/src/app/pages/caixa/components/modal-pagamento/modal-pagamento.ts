@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { DecimalPipe, NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -23,6 +31,16 @@ export class ModalPagamentoComponent implements OnInit {
 
   readonly valor = signal<number>(0);
   readonly formaPagamento = signal<FormaPagamento>('PIX');
+  readonly valorEntregue = signal<number | null>(null);
+  readonly cedulas = [20, 50, 100, 200] as const;
+
+  readonly valorNumerico = computed(() => Number(this.valor()) || 0);
+
+  readonly troco = computed<{ valor: number } | null>(() => {
+    const entregue = this.valorEntregue();
+    if (entregue === null || Number.isNaN(entregue) || entregue <= 0) return null;
+    return { valor: entregue - this.valorNumerico() };
+  });
 
   ngOnInit(): void {
     const p = this.pedido();
@@ -38,9 +56,16 @@ export class ModalPagamentoComponent implements OnInit {
     }
   }
 
+  selecionarForma(forma: FormaPagamento): void {
+    this.formaPagamento.set(forma);
+    if (forma !== 'DINHEIRO') {
+      this.valorEntregue.set(null);
+    }
+  }
+
   aoConfirmar(): void {
     this.confirmar.emit({
-      valor: Number(this.valor()),
+      valor: this.valorNumerico(),
       formaPagamento: this.formaPagamento(),
     });
   }

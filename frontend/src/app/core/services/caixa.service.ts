@@ -88,4 +88,11 @@ export class CaixaService {
   cancelarPedidoBalcao(pedidoId: number) {
     return this.http.patch(`${this.apiUrl}/pedidos/${pedidoId}/cancelar`, {});
   }
+
+  entregarItemBalcao(pedidoId: number, itemId: number): Observable<PedidoResponse> {
+    return this.http.post<PedidoResponse>(
+      `${this.apiUrl}/pedidos/${pedidoId}/itens/${itemId}/entregar`,
+      {},
+    );
+  }
 }

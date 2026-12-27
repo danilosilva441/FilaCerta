@@ -100,9 +100,9 @@ public class Pedido {
 
 	@Enumerated(EnumType.STRING)
 	private FormaPagamento formaPagamento;
-	
+
 	@Column(name = "codigo_acompanhamento", unique = true)
-    private String codigoAcompanhamento;
+	private String codigoAcompanhamento;
 
 	// Não esqueça de gerar o Getter e Setter para formaPagamento!
 	public FormaPagamento getFormaPagamento() {
@@ -112,63 +112,77 @@ public class Pedido {
 	public void setFormaPagamento(FormaPagamento formaPagamento) {
 		this.formaPagamento = formaPagamento;
 	}
-	
-    @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
-    @JsonManagedReference
-    @Builder.Default
-    private List<PagamentoPedido> pagamentos = new ArrayList<>();
 
-    @SuppressWarnings("null")
+	@OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true)
+	@JsonManagedReference
+	@Builder.Default
+	private List<PagamentoPedido> pagamentos = new ArrayList<>();
+
+	@SuppressWarnings("null")
 	public void calcularValorTotal() {
-        this.valorTotal = itens.stream()
-                .filter(item -> item.getStatus() != StatusItemPedido.CANCELADO)
-                .map(item -> item.getPrecoUnitario().multiply(BigDecimal.valueOf(item.getQuantidade())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
+		this.valorTotal = itens.stream().filter(item -> item.getStatus() != StatusItemPedido.CANCELADO)
+				.map(item -> item.getPrecoUnitario().multiply(BigDecimal.valueOf(item.getQuantidade())))
+				.reduce(BigDecimal.ZERO, BigDecimal::add);
+	}
 
-    @SuppressWarnings("null")
+	@SuppressWarnings("null")
 	public BigDecimal getValorPago() {
-        if (pagamentos == null || pagamentos.isEmpty()) {
-            return BigDecimal.ZERO;
-        }
-        return pagamentos.stream()
-                .map(PagamentoPedido::getValor)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
+		if (pagamentos == null || pagamentos.isEmpty()) {
+			return BigDecimal.ZERO;
+		}
+		return pagamentos.stream().map(PagamentoPedido::getValor).reduce(BigDecimal.ZERO, BigDecimal::add);
+	}
 
-    public BigDecimal getValorPendente() {
-        BigDecimal total = this.valorTotal != null ? this.valorTotal : BigDecimal.ZERO;
-        BigDecimal pendente = total.subtract(getValorPago());
-        return pendente.compareTo(BigDecimal.ZERO) > 0 ? pendente : BigDecimal.ZERO;
-    }
+	public BigDecimal getValorPendente() {
+		BigDecimal total = this.valorTotal != null ? this.valorTotal : BigDecimal.ZERO;
+		BigDecimal pendente = total.subtract(getValorPago());
+		return pendente.compareTo(BigDecimal.ZERO) > 0 ? pendente : BigDecimal.ZERO;
+	}
 
-    public void recalcularStatusPagamento() {
-        BigDecimal pago = getValorPago();
-        BigDecimal total = this.valorTotal != null ? this.valorTotal : BigDecimal.ZERO;
+	public void recalcularStatusPagamento() {
+		BigDecimal pago = getValorPago();
+		BigDecimal total = this.valorTotal != null ? this.valorTotal : BigDecimal.ZERO;
 
-        if (pago.compareTo(BigDecimal.ZERO) <= 0) {
-            this.statusPagamento = StatusPagamento.AGUARDANDO;
-        } else if (pago.compareTo(total) < 0) {
-            this.statusPagamento = StatusPagamento.PARCIAL;
-        } else {
-            this.statusPagamento = StatusPagamento.PAGO;
-        }
-    }
+		if (pago.compareTo(BigDecimal.ZERO) <= 0) {
+			this.statusPagamento = StatusPagamento.AGUARDANDO;
+		} else if (pago.compareTo(total) < 0) {
+			this.statusPagamento = StatusPagamento.PARCIAL;
+		} else {
+			this.statusPagamento = StatusPagamento.PAGO;
+		}
+	}
+
+	public boolean temItensAtivosCozinha() {
+		if (itens == null || itens.isEmpty())
+			return false;
+		return itens.stream().anyMatch(i -> i.getStatus() != StatusItemPedido.CANCELADO && i.isCozinha());
+	}
+
+	public boolean temItensBalcaoPendentes() {
+		if (itens == null || itens.isEmpty())
+			return false;
+		return itens.stream().anyMatch(i -> i.isBalcao() && i.getStatus() != StatusItemPedido.CANCELADO
+				&& i.getStatus() != StatusItemPedido.ENTREGUE);
+	}
+
+	public boolean temAlgumItemAtivo() {
+		if (itens == null || itens.isEmpty())
+			return false;
+		return itens.stream().anyMatch(i -> i.getStatus() != StatusItemPedido.CANCELADO);
+	}
 
 	public boolean todosItensProntos() {
-        if (itens == null || itens.isEmpty()) return false;
-        
-        // Conta quantos itens NÃO foram cancelados
-        long itensAtivos = itens.stream()
-                .filter(i -> i.getStatus() != StatusItemPedido.CANCELADO)
-                .count();
-        
-        // Se todos foram cancelados (0 ativos), obviamente não está "Pronto"
-        if (itensAtivos == 0) return false;
-        
-        // Se tem itens ativos, verifica se todos eles estão com status PRONTO
-        return itens.stream()
-                .filter(i -> i.getStatus() != StatusItemPedido.CANCELADO)
-                .allMatch(i -> i.getStatus() == StatusItemPedido.PRONTO);
-    }
+		if (!temAlgumItemAtivo())
+			return false;
+
+		// Se há itens de cozinha ativos, o pedido fica PRONTO assim que todos os itens
+		// da chapa ficarem PRONTO/ENTREGUE
+		if (temItensAtivosCozinha()) {
+			return itens.stream().filter(i -> i.getStatus() != StatusItemPedido.CANCELADO && i.isCozinha()).allMatch(
+					i -> i.getStatus() == StatusItemPedido.PRONTO || i.getStatus() == StatusItemPedido.ENTREGUE);
+		}
+
+		// Pedido composto apenas por itens de BALCAO já nasce pronto para entrega
+		return true;
+	}
 }

@@ -15,7 +15,7 @@ import { environment } from '../../../environments/environment';
 export class PedidoService {
   private readonly apiUrl = environment.apiUrl + '/pedidos';
 
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   criarPedido(request: CriarPedidoRequest): Observable<PedidoResponse> {
     return this.http.post<PedidoResponse>(this.apiUrl, request);
@@ -51,5 +51,12 @@ export class PedidoService {
     request: RegistrarPagamentoRequest,
   ): Observable<PedidoResponse> {
     return this.http.post<PedidoResponse>(`${this.apiUrl}/${pedidoId}/pagamentos`, request);
+  }
+
+  adicionarItensInterno(
+    pedidoId: number,
+    request: AtualizarPedidoRequest,
+  ): Observable<PedidoResponse> {
+    return this.http.post<PedidoResponse>(`${this.apiUrl}/${pedidoId}/itens`, request);
   }
 }

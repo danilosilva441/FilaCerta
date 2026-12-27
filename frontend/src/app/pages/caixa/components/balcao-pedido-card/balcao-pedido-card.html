@@ -7,9 +7,28 @@
   <!-- Header -->
   <div class="flex justify-between items-start mb-3 pl-3 gap-2">
     <div class="min-w-0">
-      <span class="bg-gray-100 text-gray-700 px-2 py-1 rounded font-black text-sm inline-block">
-        #{{ pedido().numero }}
-      </span>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span class="bg-gray-100 text-gray-700 px-2 py-0.5 rounded font-black text-sm">
+          #{{ pedido().numero }}
+        </span>
+
+        <!-- Selo de tempo de espera -->
+        @if (tempoEspera(); as tempo) {
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold tabular-nums" [ngClass]="{
+                  'bg-gray-100 text-gray-600': tempo.nivel === 'NORMAL',
+                  'bg-amber-100 text-amber-800': tempo.nivel === 'ATENCAO',
+                  'bg-red-100 text-red-700 animate-pulse': tempo.nivel === 'ALERTA',
+                }">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          {{ tempo.texto }}
+        </span>
+        }
+      </div>
+
       <h3 class="font-bold text-base sm:text-lg mt-1 text-gray-800 truncate">
         {{ pedido().nomeCliente }}
       </h3>
@@ -43,7 +62,7 @@
   </div>
 
   <!-- Forma + Status de Pagamento -->
-  <div class="flex items-center justify-between gap-2 py-2 mb-3 pl-3 border-b border-dashed border-gray-200">
+  <div class="flex items-center justify-between gap-2 py-2 mb-2 pl-3 border-b border-dashed border-gray-200">
     @switch (formaPagamento()) {
     @case ('PIX') {
     <span
@@ -84,6 +103,103 @@
       AGUARDANDO PGTO
       }
     </span>
+  </div>
+
+  <!-- Bloco de entrega imediata (Bebidas / Itens de Balcão pendentes) -->
+  @if (itensBalcaoPendentes().length > 0) {
+  <div class="ml-3 mb-3 p-2.5 rounded-xl bg-sky-50 border border-sky-200 space-y-2">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-[11px] font-black uppercase tracking-wider text-sky-800">
+        Balcão / Bebidas p/ entregar
+      </span>
+      <span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-sky-200 text-sky-900">
+        {{ itensBalcaoPendentes().length }}
+      </span>
+    </div>
+
+    <div class="space-y-1.5">
+      @for (item of itensBalcaoPendentes(); track item.id) {
+      <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-2 rounded-lg border border-sky-100">
+        <div class="min-w-0">
+          <p class="text-xs font-bold text-gray-800 truncate">
+            <span class="text-sky-700 font-black mr-1">{{ item.quantidade }}x</span>
+            {{ item.nomeProduto }}
+          </p>
+          @if (item.observacaoItem) {
+          <p class="text-[11px] text-amber-700 italic truncate">
+            {{ item.observacaoItem }}
+          </p>
+          }
+        </div>
+
+        <button type="button" (click)="entregarItemBalcao.emit({ pedidoId: pedido().id, itemId: item.id })"
+          [disabled]="entregandoItemId() === item.id"
+          class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-black active:scale-95 transition-all disabled:opacity-50 flex-shrink-0 touch-manipulation">
+          {{ entregandoItemId() === item.id ? '...' : 'Entregar' }}
+        </button>
+      </div>
+      }
+    </div>
+  </div>
+  }
+
+  <!-- Acordeão de Itens + Botão rápido + Item -->
+  <div class="pl-3 mb-3">
+    <div class="flex items-center justify-between gap-2">
+      <button type="button" (click)="itensExpandidos.set(!itensExpandidos())" [attr.aria-expanded]="itensExpandidos()"
+        class="inline-flex items-center gap-1.5 text-xs font-bold text-gray-600 hover:text-gray-900 py-1 touch-manipulation">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 transition-transform"
+          [class.rotate-180]="itensExpandidos()" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+        {{ itensExpandidos() ? 'Ocultar' : 'Ver' }} {{ totalUnidades() }}
+        {{ totalUnidades() === 1 ? 'item' : 'itens' }}
+      </button>
+
+      <button type="button" (click)="adicionarItens.emit(pedido())"
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-gray-100 text-gray-800 hover:bg-primary-50 hover:text-primary-700 border border-gray-200 transition-colors active:scale-95 touch-manipulation">
+        + Item
+      </button>
+    </div>
+
+    @if (itensExpandidos()) {
+    <ul class="mt-2 space-y-1.5 bg-gray-50 rounded-lg p-2.5 border border-gray-200">
+      @for (item of pedido().itens; track item.id) {
+      <li class="flex items-start justify-between gap-2 text-xs" [class.opacity-50]="item.status === 'CANCELADO'"
+        [class.line-through]="item.status === 'CANCELADO'">
+        <div class="min-w-0">
+          <span class="font-black text-primary-600 mr-1">{{ item.quantidade }}x</span>
+          <span class="font-semibold text-gray-800">{{ item.nomeProduto }}</span>
+          @if (item.destinoPreparo === 'BALCAO') {
+          <span class="ml-1 px-1.5 py-0.5 text-[9px] font-black uppercase rounded bg-sky-100 text-sky-700">
+            Balcão
+          </span>
+          }
+          @if (item.observacaoItem) {
+          <p class="text-[11px] text-amber-700 italic mt-0.5">
+            Obs: {{ item.observacaoItem }}
+          </p>
+          }
+        </div>
+
+        <div class="flex flex-col items-end flex-shrink-0">
+          <span class="font-bold text-gray-700 tabular-nums">
+            R$ {{ item.precoUnitario * item.quantidade | number: '1.2-2' }}
+          </span>
+          <span class="text-[10px] font-bold uppercase" [ngClass]="{
+                      'text-gray-400': item.status === 'PENDENTE',
+                      'text-amber-600': item.status === 'PREPARANDO',
+                      'text-emerald-600': item.status === 'PRONTO' || item.status === 'ENTREGUE',
+                      'text-red-500': item.status === 'CANCELADO',
+                    }">
+            {{ item.status }}
+          </span>
+        </div>
+      </li>
+      }
+    </ul>
+    }
   </div>
 
   <!-- Total e Saldo (calculados no backend) -->

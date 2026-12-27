@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { Subscription } from 'rxjs';
+import { Subscription, debounceTime } from 'rxjs';
 import { RouterModule } from '@angular/router';
 
 import { FilaCozinhaResponse } from '../../../core/models/cozinha.model';
@@ -22,6 +22,7 @@ import { PedidoService } from '../../../core/services/pedido.service';
 import { ModalService } from '../../../core/services/modal.service';
 import { AudioService } from '../../../core/services/audio.service';
 import { WebsocketService } from '../../../core/services/websocket.service';
+import { StatusConexaoComponent } from '../../../shared/components/status-conexao/status-conexao';
 
 type StatusItem = 'PENDENTE' | 'PREPARANDO' | 'PRONTO';
 type AbaCozinha = 'RECEBIDOS' | 'PREPARANDO' | 'PRONTOS';
@@ -29,7 +30,7 @@ type AbaCozinha = 'RECEBIDOS' | 'PREPARANDO' | 'PRONTOS';
 @Component({
   selector: 'app-fila-cozinha',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, StatusConexaoComponent],
   templateUrl: './fila-cozinha.html',
   styleUrls: ['./fila-cozinha.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,7 +47,7 @@ export class FilaCozinhaComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
 
   readonly filaPedidos = signal<FilaCozinhaResponse[]>([]);
-  readonly somAtivado = signal(false);
+  readonly somAtivado = signal<boolean>(localStorage.getItem('filacerta_som_cozinha') === 'true');
 
   // ---> CONTROLE DE NAVEGAÇÃO DA TELA <---
   readonly abaAtiva = signal<AbaCozinha>('RECEBIDOS');
@@ -65,13 +66,21 @@ export class FilaCozinhaComponent implements OnInit, OnDestroy {
   );
 
   private quantidadeAnterior = 0;
+  private cargaInicialConcluida = false;
   private pedidosSubscription?: Subscription;
 
   ngOnInit(): void {
     this.carregarFila();
-    this.pedidosSubscription = this.websocketService.pedidos$.subscribe(() => {
-      this.carregarFila();
-    });
+
+    this.websocketService.pedidos$
+      .pipe(debounceTime(150), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.carregarFila());
+
+    if (this.somAtivado() && typeof window !== 'undefined') {
+      const desbloquear = () => this.audioService.desbloquear();
+      window.addEventListener('pointerdown', desbloquear, { once: true });
+      this.destroyRef.onDestroy(() => window.removeEventListener('pointerdown', desbloquear));
+    }
   }
 
   ngOnDestroy(): void {
@@ -81,6 +90,7 @@ export class FilaCozinhaComponent implements OnInit, OnDestroy {
   alternarSom(): void {
     const novoEstado = !this.somAtivado();
     this.somAtivado.set(novoEstado);
+    localStorage.setItem('filacerta_som_cozinha', String(novoEstado));
     if (novoEstado) {
       this.audioService.desbloquear();
     }
@@ -113,10 +123,11 @@ export class FilaCozinhaComponent implements OnInit, OnDestroy {
       .filter((pedido) => pedido.itens.length > 0);
 
     const novaQtd = pedidosLimpos.length;
-    if (novaQtd > this.quantidadeAnterior) {
+    if (this.cargaInicialConcluida && novaQtd > this.quantidadeAnterior) {
       this.tocarSino();
     }
 
+    this.cargaInicialConcluida = true;
     this.quantidadeAnterior = novaQtd;
     this.filaPedidos.set(pedidosLimpos);
   }
@@ -134,7 +145,7 @@ export class FilaCozinhaComponent implements OnInit, OnDestroy {
       .atualizarStatusItem(pedidoId, itemId, proximo)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {},
+        next: () => { },
         error: (err) => {
           let mensagemDoBackend = 'Não foi possível atualizar o status. Tente novamente.';
           if (err.error) {

@@ -1,0 +1,50 @@
+<button
+      type="button"
+      (click)="aoAtualizar()"
+      [title]="tooltip()"
+      aria-label="Status da conexão em tempo real — toque para atualizar"
+      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black tracking-wide transition-all active:scale-95 touch-manipulation border"
+      [ngClass]="{
+        'bg-emerald-500/20 text-emerald-100 border-emerald-300/30 hover:bg-emerald-500/30':
+          status() === 'CONECTADO',
+        'bg-amber-500/25 text-amber-100 border-amber-300/40 hover:bg-amber-500/35':
+          status() === 'CONECTANDO' || status() === 'RECONECTANDO',
+        'bg-red-500/30 text-red-100 border-red-300/40 hover:bg-red-500/40':
+          status() === 'DESCONECTADO',
+      }"
+    >
+      <span
+        class="w-2 h-2 rounded-full flex-shrink-0"
+        [ngClass]="{
+          'bg-emerald-400': status() === 'CONECTADO',
+          'bg-amber-300 animate-pulse': status() === 'CONECTANDO' || status() === 'RECONECTANDO',
+          'bg-red-400 animate-pulse': status() === 'DESCONECTADO',
+        }"
+      ></span>
+
+      <span>
+        @if (status() === 'CONECTADO') {
+          Online
+        } @else if (status() === 'DESCONECTADO') {
+          Offline
+        } @else {
+          Reconectando...
+        }
+      </span>
+
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="w-3 h-3 opacity-80"
+        [class.animate-spin]="girando()"
+        aria-hidden="true"
+      >
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+        <polyline points="21 3 21 9 15 9"></polyline>
+      </svg>
+    </button>

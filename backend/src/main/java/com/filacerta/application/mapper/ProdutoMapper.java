@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 
 import com.filacerta.application.dto.response.ProdutoResponse;
 import com.filacerta.domain.entity.Produto;
+import com.filacerta.domain.enums.DestinoPreparo;
 
 @Component
 public class ProdutoMapper {
@@ -22,6 +23,7 @@ public class ProdutoMapper {
                 .disponivel(produto.getDisponivel())
                 .ativo(produto.isAtivo())
                 .versao(produto.getVersao())
+                .destinoPreparo(produto.getDestinoPreparo() != null ? produto.getDestinoPreparo() : DestinoPreparo.COZINHA)
                 .build();
     }
 }
