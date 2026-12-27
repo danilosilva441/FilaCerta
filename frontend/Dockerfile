@@ -38,11 +38,8 @@ FROM nginx:alpine
 # Instala gettext para envsubst
 RUN apk add --no-cache gettext
 
-# Remove configuração padrão
-RUN rm /etc/nginx/conf.d/default.conf
-
 # Remove configuração padrão e limita o Nginx a 2 workers (evita subir 48 processos no Railway)
-RUN rm /etc/nginx/conf.d/default.conf \
+RUN rm -f /etc/nginx/conf.d/default.conf \
     && sed -i -E 's/^worker_processes[[:space:]]+.*;/worker_processes 2;/' /etc/nginx/nginx.conf
 
 # Copia os arquivos do Angular
