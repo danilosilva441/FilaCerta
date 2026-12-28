@@ -1,27 +1,29 @@
 <div class="sobre-page">
-  <!-- Botão voltar -->
-  <button
-    type="button"
-    (click)="voltar()"
-    class="inline-flex items-center gap-2 w-fit min-h-[44px] -ml-3 px-3 rounded-lg text-sm font-bold text-gray-500 bg-transparent hover:text-red-600 hover:bg-white active:scale-95 transition-colors touch-manipulation select-none cursor-pointer"
-  >
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      class="w-4 h-4"
-      aria-hidden="true"
+  <!-- Barra superior alinhada ao card -->
+  <div class="w-full max-w-md mx-auto mb-3">
+    <button
+      type="button"
+      (click)="voltar()"
+      class="inline-flex items-center gap-2 min-h-[42px] px-3.5 rounded-xl text-xs font-bold text-gray-600 bg-white/80 backdrop-blur-md border border-black/[0.06] shadow-sm hover:text-red-600 hover:bg-red-50 hover:border-red-200 active:scale-95 transition-all touch-manipulation select-none cursor-pointer"
     >
-      <path d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-    </svg>
-    Voltar
-  </button>
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="w-4 h-4"
+        aria-hidden="true"
+      >
+        <path d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+      </svg>
+      <span>Voltar</span>
+    </button>
+  </div>
 
   <!-- Conteúdo -->
-  <main class="w-full mt-2">
+  <main class="w-full">
     <app-sobre-info-card [loja]="loja" />
   </main>
 
