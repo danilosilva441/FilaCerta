@@ -12,3 +12,10 @@
     transform: scale(1);
   }
 }
+
+/* Acessibilidade */
+@media (prefers-reduced-motion: reduce) {
+  .produto-stepper {
+    animation: none;
+  }
+}

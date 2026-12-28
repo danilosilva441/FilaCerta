@@ -1,14 +1,31 @@
 @let info = loja();
 
-<article
-  class="sobre-card w-full max-w-md mx-auto bg-white rounded-2xl shadow-sm ring-1 ring-gray-200/70 overflow-hidden">
-  <!-- Capa -->
-  <header class="bg-primary-600 p-6 text-center">
+<article class="sobre-card w-full max-w-md mx-auto fc-glass rounded-2xl overflow-hidden">
+  <!-- ===== Capa ===== -->
+  <header
+    class="bg-gradient-to-br from-red-600 to-red-700 p-6 text-center relative overflow-hidden"
+  >
+    <!-- Blob decorativo (opcional, dá profundidade) -->
     <div
-      class="w-20 h-20 bg-white rounded-full mx-auto mb-3 flex items-center justify-center shadow-md text-primary-600"
-      aria-hidden="true">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round" class="w-10 h-10">
+      class="absolute -right-10 -top-10 w-32 h-32 rounded-full bg-red-400/30 blur-2xl pointer-events-none"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Logo -->
+    <div
+      class="w-20 h-20 bg-white rounded-full mx-auto mb-3 flex items-center justify-center shadow-md text-red-600 relative"
+      aria-hidden="true"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="w-10 h-10"
+      >
         <path d="M3 11a9 9 0 0 1 18 0"></path>
         <path d="M3 11h18"></path>
         <path d="M5 11a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3"></path>
@@ -17,36 +34,50 @@
       </svg>
     </div>
 
-    <h1 class="text-2xl font-black text-white tracking-tight">{{ info.nome }}</h1>
-    <p class="text-sm font-medium text-primary-50 mt-1">{{ info.slogan }}</p>
+    <!-- Nome + slogan -->
+    <h1 class="text-2xl font-black text-white tracking-tight relative">{{ info.nome }}</h1>
+    <p class="text-sm font-medium text-red-50 mt-1 relative">{{ info.slogan }}</p>
   </header>
 
-  <!-- Conteúdo -->
+  <!-- ===== Conteúdo ===== -->
   <div class="p-6 space-y-6">
     <!-- Horários -->
     <section>
-      <h2 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">
+      <h2 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">
         Horário de Funcionamento
       </h2>
-      <ul class="text-sm text-gray-700 divide-y divide-gray-100">
+      <ul class="text-sm text-gray-700 divide-y divide-black/[0.06]">
         @for (item of info.horarios; track item.dias) {
-        <li class="flex items-center justify-between gap-4 py-2.5" [class.text-gray-400]="item.fechado">
-          <span>{{ item.dias }}</span>
-          <span [class]="item.fechado ? 'text-gray-400' : 'font-bold text-gray-900 tabular-nums'">
-            {{ item.horario }}
-          </span>
-        </li>
+          <li
+            class="flex items-center justify-between gap-4 py-2.5"
+            [class.text-gray-400]="item.fechado"
+          >
+            <span>{{ item.dias }}</span>
+            <span [class]="item.fechado ? 'text-gray-400' : 'font-bold text-gray-900 tabular-nums'">
+              {{ item.horario }}
+            </span>
+          </li>
         }
       </ul>
     </section>
 
     <!-- Endereço -->
     <section>
-      <h2 class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Endereço</h2>
+      <h2 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Endereço</h2>
       <div class="flex items-start gap-3 text-sm text-gray-700 leading-relaxed">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-          stroke-linejoin="round" class="w-5 h-5 text-primary-600 mt-0.5 flex-shrink-0" aria-hidden="true">
-          <path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0"
+          aria-hidden="true"
+        >
+          <path
+            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+          ></path>
           <path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
         </svg>
         <p>
@@ -56,23 +87,42 @@
       </div>
     </section>
 
-    <!-- Botões de Contato -->
+    <!-- ===== Botões de Contato ===== -->
     <section class="space-y-3 pt-2">
-      <a [href]="info.whatsappUrl" target="_blank" rel="noopener noreferrer"
-        class="w-full flex items-center justify-center gap-2 min-h-[52px] px-4 py-3 rounded-xl font-bold text-sm transition-all duration-200 touch-manipulation select-none active:scale-[0.98] bg-green-600 hover:bg-green-700 text-white shadow-md shadow-green-600/25"
-        aria-label="Falar no WhatsApp">
+      <!-- WhatsApp -->
+      <a
+        [href]="info.whatsappUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="w-full flex items-center justify-center gap-2 min-h-[52px] px-4 py-3 rounded-xl font-bold text-sm transition-all duration-200 touch-manipulation select-none active:scale-[0.98] bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/25"
+        aria-label="Falar no WhatsApp"
+      >
         <svg viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5" aria-hidden="true">
           <path
-            d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.245 3.487 5.236 3.487 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.312 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.898-4.45 9.898-9.898 0-2.64-1.027-5.118-2.893-6.985-1.866-1.867-4.345-2.895-6.985-2.896-5.449 0-9.899 4.45-9.899 9.899 0 2.14.622 4.148 1.8 5.856l-1.168 4.269 4.364-1.157zm10.158-5.385c-.538-.27-3.176-1.567-3.668-1.747-.492-.18-.85-.27-1.21.27-.358.54-1.385 1.747-1.698 2.107-.313.36-.627.405-1.165.135-2.148-.962-3.882-2.315-5.35-4.402-.23-.33-.024-.51.245-.778.232-.23.538-.63.807-.945.269-.315.359-.54.539-.9.18-.36.09-.675-.045-.945-.135-.27-1.21-2.925-1.658-4.005-.434-1.047-.875-1.047-1.21-1.047-.313 0-.672-.045-1.031-.045-.359 0-.942.135-1.435.675-.493.54-1.883 1.845-1.883 4.5 0 2.655 1.928 5.22 2.197 5.58.269.36 3.807 5.805 9.22 8.145 1.288.555 2.293.885 3.076 1.125 1.293.405 2.471.345 3.4.21.928-.135 3.176-1.29 3.624-2.55.448-1.26.448-2.34.313-2.55-.135-.21-.493-.315-1.031-.585z" />
+            d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.245 3.487 5.236 3.487 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.312 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.898-4.45 9.898-9.898 0-2.64-1.027-5.118-2.893-6.985-1.866-1.867-4.345-2.895-6.985-2.896-5.449 0-9.899 4.45-9.899 9.899 0 2.14.622 4.148 1.8 5.856l-1.168 4.269 4.364-1.157zm10.158-5.385c-.538-.27-3.176-1.567-3.668-1.747-.492-.18-.85-.27-1.21.27-.358.54-1.385 1.747-1.698 2.107-.313.36-.627.405-1.165.135-2.148-.962-3.882-2.315-5.35-4.402-.23-.33-.024-.51.245-.778.232-.23.538-.63.807-.945.269-.315.359-.54.539-.9.18-.36.09-.675-.045-.945-.135-.27-1.21-2.925-1.658-4.005-.434-1.047-.875-1.047-1.21-1.047-.313 0-.672-.045-1.031-.045-.359 0-.942.135-1.435.675-.493.54-1.883 1.845-1.883 4.5 0 2.655 1.928 5.22 2.197 5.58.269.36 3.807 5.805 9.22 8.145 1.288.555 2.293.885 3.076 1.125 1.293.405 2.471.345 3.4.21.928-.135 3.176-1.29 3.624-2.55.448-1.26.448-2.34.313-2.55-.135-.21-.493-.315-1.031-.585z"
+          />
         </svg>
         Falar no WhatsApp
       </a>
 
-      <a [href]="info.instagramUrl" target="_blank" rel="noopener noreferrer"
-        class="w-full flex items-center justify-center gap-2 min-h-[52px] px-4 py-3 rounded-xl font-bold text-sm transition-all duration-200 touch-manipulation select-none active:scale-[0.98] bg-white hover:bg-pink-50 text-pink-600 ring-1 ring-pink-200"
-        aria-label="Ver cardápio no Instagram">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-          stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">
+      <!-- Instagram -->
+      <a
+        [href]="info.instagramUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="w-full flex items-center justify-center gap-2 min-h-[52px] px-4 py-3 rounded-xl font-bold text-sm transition-all duration-200 touch-manipulation select-none active:scale-[0.98] bg-white hover:bg-pink-50 text-pink-600 ring-1 ring-pink-200/70"
+        aria-label="Ver cardápio no Instagram"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="w-5 h-5"
+          aria-hidden="true"
+        >
           <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
           <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
           <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>

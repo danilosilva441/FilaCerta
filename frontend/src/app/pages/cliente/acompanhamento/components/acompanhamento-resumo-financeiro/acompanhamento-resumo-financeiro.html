@@ -1,70 +1,117 @@
 @let p = pedido();
 
-<section class="w-full rounded-2xl shadow-md border p-4 grid grid-cols-2 gap-4 items-start transition-all duration-500"
-  [class]="classeContainer()">
-  <!-- Coluna esquerda: Valor Total -->
+<section
+  class="w-full rounded-2xl border p-4 grid grid-cols-2 gap-4 items-start transition-colors duration-500"
+  [class]="classeContainer()"
+>
+  <!-- ===== Coluna esquerda: Valor Total ===== -->
   <div class="flex flex-col gap-0.5 min-w-0">
     <p class="text-[10px] sm:text-xs font-bold text-gray-500 uppercase tracking-wider">
       Valor Total
     </p>
-    <p class="text-xl sm:text-2xl font-black tabular-nums mt-0.5"
-      [class]="isCancelado() ? 'line-through text-gray-400' : 'text-primary-600'">
-      R$ {{ p.valorTotal | number: '1.2-2' }}
-    </p>
+
+    @for (total of [p.valorTotal]; track total) {
+      <p
+        class="text-xl sm:text-2xl font-black tabular-nums mt-0.5 valor-bump"
+        [class]="isCancelado() ? 'line-through text-gray-400' : 'text-red-600'"
+      >
+        R$ {{ total | number: '1.2-2' }}
+      </p>
+    }
   </div>
 
-  <!-- Coluna direita: Pagamento -->
+  <!-- ===== Coluna direita: Pagamento ===== -->
   @if (!isCancelado()) {
-  <div class="flex flex-col gap-0.5 min-w-0 border-l border-gray-200 pl-4">
-    <p class="text-sm font-black text-gray-700 truncate">
-      {{ p.formaPagamento === 'NAO_INFORMADO' ? 'Pagar no balcão' : p.formaPagamento }}
-    </p>
+    <div class="flex flex-col gap-0.5 min-w-0 border-l border-black/[0.06] pl-4">
+      <p class="text-sm font-black text-gray-900 truncate">
+        {{ p.formaPagamento === 'NAO_INFORMADO' ? 'Pagar no balcão' : p.formaPagamento }}
+      </p>
 
-    <p class="inline-flex items-center gap-1 text-xs font-bold mt-1 truncate"
-      [class]="isPagoOuEntregue() ? 'text-success' : 'text-warning'">
-      @if (isPagoOuEntregue()) {
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-        stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true">
-        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-      </svg>
-      Pago
-      } @else if (p.statusPagamento === 'PARCIAL') {
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-        stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true">
-        <circle cx="12" cy="12" r="10"></circle>
-        <polyline points="12 6 12 12 16 14"></polyline>
-      </svg>
-      Pago parcial
-      } @else {
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-        stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true">
-        <circle cx="12" cy="12" r="10"></circle>
-        <polyline points="12 6 12 12 16 14"></polyline>
-      </svg>
-      Pendente
+      @for (estado of [estadoPagamento()]; track estado) {
+        <p
+          class="inline-flex items-center gap-1.5 text-xs font-bold mt-1 truncate status-pgto-enter"
+          [class]="estado === 'PAGO' ? 'text-emerald-600' : 'text-amber-600'"
+        >
+          @if (estado === 'PAGO') {
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="w-4 h-4 flex-shrink-0 svg-pago"
+              aria-hidden="true"
+            >
+              <path
+                class="draw-circle"
+                pathLength="1"
+                d="M22 11.08V12a10 10 0 1 1-5.93-9.14"
+              ></path>
+              <polyline class="draw-check" pathLength="1" points="9 11.01 12 14.01 22 4"></polyline>
+            </svg>
+            <span>Pago</span>
+          } @else if (estado === 'PARCIAL') {
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="w-4 h-4 flex-shrink-0 svg-relogio"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline class="relogio-ponteiro" points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span>Pago parcial</span>
+          } @else {
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="w-4 h-4 flex-shrink-0 svg-relogio"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline class="relogio-ponteiro" points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span>Pendente</span>
+          }
+        </p>
       }
-    </p>
-  </div>
+    </div>
   }
 
-  <!-- Faixa inferior: pagamento parcial -->
+  <!-- ===== Faixa inferior: pagamento parcial ===== -->
   @if (mostrarParcial()) {
-  <div
-    class="w-full col-span-full mt-1 pt-3 border-t border-amber-200/80 flex items-center justify-between gap-3 text-xs sm:text-sm">
-    <div class="flex flex-col">
-      <span class="text-gray-500 font-medium">Já pago</span>
-      <span class="font-bold text-emerald-700 tabular-nums">
-        R$ {{ p.valorPago | number: '1.2-2' }}
-      </span>
-    </div>
+    <div
+      class="w-full col-span-full mt-1 pt-3 border-t border-amber-200/70 flex items-center justify-between gap-3 text-xs sm:text-sm parcial-enter"
+    >
+      <div class="flex flex-col">
+        <span class="text-gray-500 font-medium">Já pago</span>
+        @for (pago of [p.valorPago]; track pago) {
+          <span class="font-bold text-emerald-700 tabular-nums valor-bump">
+            R$ {{ pago | number: '1.2-2' }}
+          </span>
+        }
+      </div>
 
-    <div class="flex flex-col text-right">
-      <span class="text-amber-800 font-medium">Falta pagar</span>
-      <span class="text-base font-black text-amber-700 tabular-nums">
-        R$ {{ p.valorPendente | number: '1.2-2' }}
-      </span>
+      <div class="flex flex-col text-right">
+        <span class="text-amber-800 font-medium">Falta pagar</span>
+        @for (pendente of [p.valorPendente]; track pendente) {
+          <span class="text-base font-black text-amber-700 tabular-nums valor-bump">
+            R$ {{ pendente | number: '1.2-2' }}
+          </span>
+        }
+      </div>
     </div>
-  </div>
   }
 </section>

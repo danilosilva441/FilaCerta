@@ -1,70 +1,73 @@
-    @let info = fila();
+@let info = fila();
 
-    @if (info.marco !== 'FINALIZADO') {
-      @if (info.marco === 'SO_BALCAO') {
-        <section class="w-full rounded-2xl bg-sky-50 border border-sky-200 p-4 text-left">
-          <p class="text-xs font-black uppercase tracking-wider text-sky-700 mb-1">
-            Entrega direta no Balcão
-          </p>
-          <p class="text-sm font-bold text-sky-900">{{ info.mensagemFila }}</p>
-        </section>
-      } @else if (info.marco === 'PRONTO') {
-        <section
-          class="w-full rounded-2xl bg-emerald-50 border-2 border-emerald-400 p-4 text-center shadow-sm"
-        >
-          <p class="text-xs font-black uppercase tracking-wider text-emerald-700">
-            Sua vez chegou!
-          </p>
-          <p class="text-base font-black text-emerald-900 mt-0.5">{{ info.mensagemFila }}</p>
-        </section>
-      } @else {
-        <section
-          class="w-full rounded-2xl border p-4 shadow-sm space-y-3"
-          [class]="classeContainer()"
-        >
-          <div class="flex items-center justify-between gap-2">
-            <span
-              class="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full"
-              [class]="classeBadge()"
-            >
-              @if (info.marco === 'NA_CHAPA') {
-                Na chapa agora
-              } @else if (info.marco === 'PROXIMO') {
-                Você é o próximo
-              } @else if (info.marco === 'CHEGANDO_PERTO') {
-                Chegando perto
-              } @else {
-                {{ info.posicaoNaFila }}º na fila
-              }
-            </span>
+@if (info.marco !== 'FINALIZADO') {
+  <!-- ===== SO_BALCAO ===== -->
+  @if (info.marco === 'SO_BALCAO') {
+    <section class="w-full rounded-2xl bg-sky-50 border border-sky-200/70 p-4 text-left">
+      <p class="text-xs font-black uppercase tracking-wider text-sky-700 mb-1">
+        Entrega direta no Balcão
+      </p>
+      <p class="text-sm font-bold text-sky-900">{{ info.mensagemFila }}</p>
+    </section>
 
-            <span class="text-xs font-bold text-gray-500 tabular-nums">
-              Previsão:
-              <strong class="text-gray-900 text-sm">
-                {{ info.tempoEstimadoMin }}–{{ info.tempoEstimadoMax }} min
-              </strong>
-            </span>
+    <!-- ===== PRONTO ===== -->
+  } @else if (info.marco === 'PRONTO') {
+    <section
+      class="w-full rounded-2xl bg-emerald-50 border-2 border-emerald-400 p-4 text-center shadow-sm"
+    >
+      <p class="text-xs font-black uppercase tracking-wider text-emerald-700">Sua vez chegou!</p>
+      <p class="text-base font-black text-emerald-900 mt-0.5">{{ info.mensagemFila }}</p>
+    </section>
+
+    <!-- ===== DEFAULT (fila normal) ===== -->
+  } @else {
+    <section class="w-full rounded-2xl border p-4 shadow-sm space-y-3" [class]="classeContainer()">
+      <!-- Cabeçalho: badge + previsão -->
+      <div class="flex items-center justify-between gap-2">
+        <span
+          class="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full"
+          [class]="classeBadge()"
+        >
+          @if (info.marco === 'NA_CHAPA') {
+            Na chapa agora
+          } @else if (info.marco === 'PROXIMO') {
+            Você é o próximo
+          } @else if (info.marco === 'CHEGANDO_PERTO') {
+            Chegando perto
+          } @else {
+            {{ info.posicaoNaFila }}º na fila
+          }
+        </span>
+
+        <span class="text-xs font-bold text-gray-500 tabular-nums">
+          Previsão:
+          <strong class="text-gray-900 text-sm">
+            {{ info.tempoEstimadoMin }}–{{ info.tempoEstimadoMax }} min
+          </strong>
+        </span>
+      </div>
+
+      <!-- Mensagem -->
+      <p class="text-sm font-bold text-gray-900">{{ info.mensagemFila }}</p>
+
+      <!-- Métricas (só quando não está na chapa) -->
+      @if (info.marco !== 'NA_CHAPA') {
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-black/[0.06] text-center">
+          <div class="bg-white rounded-xl py-2 px-2.5 border border-black/[0.06]">
+            <p class="text-[10px] font-bold uppercase text-gray-500">Pedidos na frente</p>
+            <p class="text-lg font-black text-gray-900 tabular-nums">
+              {{ info.pedidosNaFrente }}
+            </p>
           </div>
 
-          <p class="text-sm font-bold text-gray-800">{{ info.mensagemFila }}</p>
-
-          @if (info.marco !== 'NA_CHAPA') {
-            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-200/70 text-center">
-              <div class="bg-white/80 rounded-xl py-2 px-2.5 border border-gray-100">
-                <p class="text-[10px] font-bold uppercase text-gray-500">Pedidos na frente</p>
-                <p class="text-lg font-black text-gray-900 tabular-nums">
-                  {{ info.pedidosNaFrente }}
-                </p>
-              </div>
-
-              <div class="bg-white/80 rounded-xl py-2 px-2.5 border border-gray-100">
-                <p class="text-[10px] font-bold uppercase text-gray-500">Lanches na frente</p>
-                <p class="text-lg font-black text-primary-600 tabular-nums">
-                  {{ info.itensPreparoNaFrente }}
-                </p>
-              </div>
-            </div>
-          }
-        </section>
+          <div class="bg-white rounded-xl py-2 px-2.5 border border-black/[0.06]">
+            <p class="text-[10px] font-bold uppercase text-gray-500">Lanches na frente</p>
+            <p class="text-lg font-black text-red-600 tabular-nums">
+              {{ info.itensPreparoNaFrente }}
+            </p>
+          </div>
+        </div>
       }
-    }
+    </section>
+  }
+}

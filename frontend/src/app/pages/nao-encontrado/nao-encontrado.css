@@ -1,5 +1,6 @@
 /* ============================================================
    NAO-ENCONTRADO.CSS — Página 404
+   Tema Branco + Vermelho
    Mobile-first, paleta do projeto
    ============================================================ */
 
@@ -7,11 +8,12 @@
      PÁGINA
      ============================================================ */
 .nao-encontrado-page {
-  @apply min-h-dvh bg-gray-50
+  @apply min-h-dvh
            flex flex-col items-center justify-center
            p-4 text-center
            font-sans;
 
+  background-color: var(--fc-bg, #f3f4f6);
   padding-top: max(1rem, env(safe-area-inset-top, 0px));
   padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
 }
@@ -33,7 +35,7 @@
 .nao-encontrado-titulo {
   @apply text-xl sm:text-2xl
            font-bold
-           text-gray-800
+           text-gray-900
            mt-4;
 }
 
@@ -53,7 +55,7 @@
      ============================================================ */
 .nao-encontrado-btn {
   @apply inline-flex items-center justify-center gap-2
-           bg-primary-600 hover:bg-primary-700
+           bg-red-600 hover:bg-red-700
            text-white
            font-bold
            py-3 px-6
@@ -62,5 +64,5 @@
            active:scale-95
            touch-manipulation select-none
            min-h-[48px]
-           shadow-md shadow-primary-600/25;
+           shadow-md shadow-red-600/25;
 }

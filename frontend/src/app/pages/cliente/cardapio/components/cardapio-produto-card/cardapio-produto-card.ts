@@ -10,6 +10,7 @@ import { Produto } from '../../../../../core/models/produto.model';
   styleUrl: './cardapio-produto-card.css',
   templateUrl: './cardapio-produto-card.html',
 })
+
 export class CardapioProdutoCardComponent {
   readonly produto = input.required<Produto>();
   readonly quantidade = input<number>(0);

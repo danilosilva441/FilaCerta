@@ -1,70 +1,122 @@
 <div class="cardapio-page">
-  <app-cardapio-header [isModoEdicao]="isModoEdicao()" [isModoAcrescimo]="isModoAcrescimo()" />
+  <!-- Header (já padronizado) -->
+  <app-cardapio-header
+    [isModoEdicao]="isModoEdicao()"
+    [isModoAcrescimo]="isModoAcrescimo()"
+    [comNavbar]="isDono()"
+  />
 
-  <app-cardapio-filtros [termoBusca]="termoBusca()" [categorias]="categorias()"
-    [categoriaSelecionada]="categoriaSelecionada()" (termoBuscaChange)="termoBusca.set($event)"
-    (categoriaChange)="filtrarPorCategoria($event)" />
+  <!-- Filtros (já padronizados) -->
+  <app-cardapio-filtros
+    [termoBusca]="termoBusca()"
+    [categorias]="categorias()"
+    [categoriaSelecionada]="categoriaSelecionada()"
+    (termoBuscaChange)="termoBusca.set($event)"
+    (categoriaChange)="filtrarPorCategoria($event)"
+  />
 
+  <!-- ===== Lista de produtos ===== -->
   <main class="px-3 sm:px-4 pb-4 max-w-2xl mx-auto space-y-3">
+    <!-- ===== Carregando (skeletons) ===== -->
     @if (carregandoProdutos()) {
-    <div class="space-y-3" aria-busy="true" aria-label="Carregando produtos">
-      @for (n of skeletons; track n) {
-      <div class="flex items-center gap-4 p-4 bg-white rounded-xl ring-1 ring-gray-100 animate-pulse">
-        <div class="flex-1 space-y-2">
-          <div class="bg-gray-200 rounded-md w-2/3 h-4"></div>
-          <div class="bg-gray-200 rounded-md w-full h-3"></div>
-          <div class="bg-gray-200 rounded-md w-1/4 h-4"></div>
-        </div>
-        <div class="bg-gray-200 w-11 h-11 rounded-full"></div>
+      <div class="space-y-3" aria-busy="true" aria-label="Carregando produtos">
+        @for (n of skeletons; track n) {
+          <div class="flex items-center gap-4 p-4 fc-glass rounded-xl animate-pulse">
+            <div class="flex-1 space-y-2">
+              <div class="bg-gray-200 rounded-md w-2/3 h-4"></div>
+              <div class="bg-gray-200 rounded-md w-full h-3"></div>
+              <div class="bg-gray-200 rounded-md w-1/4 h-4"></div>
+            </div>
+            <div class="bg-gray-200 w-11 h-11 rounded-full"></div>
+          </div>
+        }
       </div>
-      }
-    </div>
-    } @else if (produtosFiltrados().length === 0) {
-    <div class="text-center py-10 flex flex-col items-center text-gray-400">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
-        stroke-linecap="round" stroke-linejoin="round" class="w-14 h-14 mb-3 text-gray-300" aria-hidden="true">
-        <path d="M3 11a9 9 0 0 1 18 0"></path>
-        <path d="M3 11h18"></path>
-        <path d="M5 11a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3"></path>
-        <path d="M4 16h16"></path>
-        <path d="M5 20h14"></path>
-      </svg>
 
-      @if (termoBusca().trim()) {
-      <p class="text-base sm:text-lg font-bold text-gray-500">
-        Nada encontrado para "{{ termoBusca() }}"
-      </p>
-      <p class="text-sm mt-1">Tente outro nome ou limpe a busca.</p>
-      <button type="button" (click)="termoBusca.set('')"
-        class="mt-4 inline-flex items-center justify-center min-h-[44px] px-5 rounded-xl bg-white text-primary-700 ring-1 ring-primary-200 shadow-sm text-sm font-bold hover:bg-primary-50 active:scale-95 transition-all touch-manipulation">
-        Limpar busca
-      </button>
-      } @else {
-      <p class="text-base sm:text-lg font-bold text-gray-500">Nenhum produto encontrado</p>
-      <p class="text-sm mt-1">Tente outra categoria ou volte mais tarde.</p>
-      }
-    </div>
+      <!-- ===== Vazio ===== -->
+    } @else if (produtosFiltrados().length === 0) {
+      <div class="text-center py-10 flex flex-col items-center text-gray-500">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="w-14 h-14 mb-3 text-gray-300"
+          aria-hidden="true"
+        >
+          <path d="M3 11a9 9 0 0 1 18 0"></path>
+          <path d="M3 11h18"></path>
+          <path d="M5 11a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3"></path>
+          <path d="M4 16h16"></path>
+          <path d="M5 20h14"></path>
+        </svg>
+
+        @if (termoBusca().trim()) {
+          <p class="text-base sm:text-lg font-bold text-gray-600">
+            Nada encontrado para "{{ termoBusca() }}"
+          </p>
+          <p class="text-sm mt-1 text-gray-500">Tente outro nome ou limpe a busca.</p>
+          <button
+            type="button"
+            (click)="termoBusca.set('')"
+            class="mt-4 inline-flex items-center justify-center min-h-[44px] px-5 rounded-xl bg-white text-red-600 border border-black/[0.08] shadow-sm text-sm font-bold hover:bg-red-50 hover:border-red-200/70 active:scale-95 transition-all touch-manipulation"
+          >
+            Limpar busca
+          </button>
+        } @else {
+          <p class="text-base sm:text-lg font-bold text-gray-600">Nenhum produto encontrado</p>
+          <p class="text-sm mt-1 text-gray-500">Tente outra categoria ou volte mais tarde.</p>
+        }
+      </div>
+
+      <!-- ===== Lista ===== -->
     } @else {
-    @for (produto of produtosFiltrados(); track produto.id) {
-    <app-cardapio-produto-card [produto]="produto" [quantidade]="quantidadesPorProduto().get(produto.id) ?? 0"
-      (adicionar)="adicionarItem($event)" (remover)="removerItem($event)" />
-    }
+      @for (produto of produtosFiltrados(); track produto.id) {
+        <app-cardapio-produto-card
+          [produto]="produto"
+          [quantidade]="quantidadesPorProduto().get(produto.id) ?? 0"
+          (adicionar)="adicionarItem($event)"
+          (remover)="removerItem($event)"
+        />
+      }
     }
   </main>
 </div>
 
+<!-- ===== Carrinho flutuante ===== -->
 @if (totalItens() > 0) {
-<app-cardapio-carrinho-bar [totalItens]="totalItens()" [total]="total()" [comNavbar]="isDono()"
-  (abrir)="abrirCarrinho()" />
+  <app-cardapio-carrinho-bar
+    [totalItens]="totalItens()"
+    [total]="total()"
+    [comNavbar]="isDono()"
+    (abrir)="abrirCarrinho()"
+  />
 }
 
+<!-- ===== Modal do carrinho ===== -->
 @if (isCarrinhoAberto()) {
-<app-cardapio-carrinho-modal [carrinho]="carrinho()" [totalItens]="totalItens()" [total]="total()"
-  [nomeCliente]="nomeCliente()" [tipoPedido]="tipoPedido()" [formaPagamento]="formaPagamento()" [isDono]="isDono()"
-  [jaPago]="jaPago()" [isModoEdicao]="isModoEdicao()" [isModoAcrescimo]="isModoAcrescimo()"
-  [isProcessando]="isProcessando()" (fechar)="fecharCarrinho()" (adicionarItem)="adicionarItem($event)"
-  (removerItem)="removerItem($event)" (observacaoChange)="atualizarObservacao($event)"
-  (nomeClienteChange)="atualizarNomeCliente($event)" (tipoPedidoChange)="atualizarTipoPedido($event)"
-  (formaPagamentoChange)="formaPagamento.set($event)" (jaPagoChange)="jaPago.set($event)"
-  (confirmar)="enviarPedido()" />
+  <app-cardapio-carrinho-modal
+    [carrinho]="carrinho()"
+    [totalItens]="totalItens()"
+    [total]="total()"
+    [nomeCliente]="nomeCliente()"
+    [tipoPedido]="tipoPedido()"
+    [formaPagamento]="formaPagamento()"
+    [isDono]="isDono()"
+    [jaPago]="jaPago()"
+    [isModoEdicao]="isModoEdicao()"
+    [isModoAcrescimo]="isModoAcrescimo()"
+    [isProcessando]="isProcessando()"
+    (fechar)="fecharCarrinho()"
+    (adicionarItem)="adicionarItem($event)"
+    (removerItem)="removerItem($event)"
+    (observacaoChange)="atualizarObservacao($event)"
+    (nomeClienteChange)="atualizarNomeCliente($event)"
+    (tipoPedidoChange)="atualizarTipoPedido($event)"
+    (formaPagamentoChange)="formaPagamento.set($event)"
+    (jaPagoChange)="jaPago.set($event)"
+    (confirmar)="enviarPedido()"
+  />
 }

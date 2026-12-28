@@ -1,19 +1,254 @@
-.circle-pulse {
-  animation: pulseSoft 1.8s ease-in-out infinite;
+/* ============================================================
+   TRANSIÇÃO DE ENTRADA (Círculo + Mensagem)
+   ============================================================ */
+.status-enter {
+  animation: statusPopIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.circle-bounce {
-  animation: bounceIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+.msg-enter {
+  animation: msgFadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@keyframes pulseSoft {
+@keyframes statusPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes msgFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ============================================================
+   AURA DE FUNDO (chama atenção sem conflitar com o círculo)
+   ============================================================ */
+.status-aura {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+.aura-preparando {
+  background: rgba(245, 158, 11, 0.28);
+  animation: auraPulse 1.8s ease-out infinite;
+}
+
+.aura-pronto {
+  background: rgba(16, 185, 129, 0.35);
+  animation: auraPulse 1.4s ease-out infinite;
+}
+
+.aura-entregue {
+  background: rgba(16, 185, 129, 0.2);
+  animation: auraPulse 2.4s ease-out infinite;
+}
+
+@keyframes auraPulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+/* ============================================================
+   ANIMAÇÕES ESPECÍFICAS POR SVG
+   ============================================================ */
+
+/* 1. RECEBIDO — comanda flutua + linhas "escritas" em sequência */
+.svg-recebido {
+  animation: docFloat 2.8s ease-in-out 0.45s infinite;
+}
+
+.draw-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawStroke 0.45s ease-out forwards;
+}
+.draw-d1 {
+  animation-delay: 0.15s;
+}
+.draw-d2 {
+  animation-delay: 0.32s;
+}
+.draw-d3 {
+  animation-delay: 0.48s;
+}
+
+@keyframes docFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* 2. PREPARANDO — chama tremulando ancorada na base */
+.svg-chama {
+  transform-origin: 50% 85%;
+  animation: flameFlicker 1.3s ease-in-out infinite;
+}
+
+@keyframes flameFlicker {
+  0%,
+  100% {
+    transform: scale(1, 1) skewX(0deg);
+  }
+  25% {
+    transform: scale(1.06, 0.95) skewX(-3deg);
+  }
+  50% {
+    transform: scale(0.97, 1.09) skewX(2deg);
+  }
+  75% {
+    transform: scale(1.04, 0.98) skewX(-2deg);
+  }
+}
+
+/* 3. PRONTO — círculo e check se desenham + leve celebração */
+.svg-pronto {
+  animation: prontoCelebrate 1.6s ease-in-out 0.7s infinite;
+}
+
+.draw-circle {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawStroke 0.45s cubic-bezier(0.4, 0, 0.2, 1) 0.1s forwards;
+}
+
+.draw-check {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawStroke 0.38s cubic-bezier(0.4, 0, 0.2, 1) 0.35s forwards;
+}
+
+@keyframes prontoCelebrate {
   0%,
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5);
+  }
+  30% {
+    transform: scale(1.1);
+  }
+  55% {
+    transform: scale(0.97);
+  }
+}
+
+/* 4. SERVIDO — check desenhado com pulso calmo */
+.svg-servido {
+  animation: servidoGlow 2.4s ease-in-out 0.6s infinite;
+}
+
+@keyframes servidoGlow {
+  0%,
+  100% {
+    transform: scale(1);
   }
   50% {
-    transform: scale(1.02);
-    box-shadow: 0 0 0 12px rgba(245, 158, 11, 0);
+    transform: scale(1.06);
+  }
+}
+
+/* 5. CANCELADO — X desenhado em sequência + shake curto */
+.svg-cancelado {
+  animation: cancelShake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) 0.2s both;
+}
+
+.draw-x1,
+.draw-x2 {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawStroke 0.28s ease-out forwards;
+}
+.draw-x1 {
+  animation-delay: 0.15s;
+}
+.draw-x2 {
+  animation-delay: 0.32s;
+}
+
+@keyframes cancelShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px) rotate(-4deg);
+  }
+  40% {
+    transform: translateX(5px) rotate(4deg);
+  }
+  60% {
+    transform: translateX(-3px) rotate(-2deg);
+  }
+  80% {
+    transform: translateX(3px) rotate(2deg);
+  }
+}
+
+/* 6. ENTREGUE — caixa firme + selo de check com pop */
+.selo-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: statusPopIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
+}
+
+.draw-check-selo {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawStroke 0.3s ease-out 0.45s forwards;
+}
+
+/* Helper global de desenho de traço */
+@keyframes drawStroke {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ============================================================
+   ACESSIBILIDADE
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .status-enter,
+  .msg-enter,
+  .status-aura,
+  .svg-recebido,
+  .svg-chama,
+  .svg-pronto,
+  .svg-servido,
+  .svg-cancelado,
+  .selo-pop,
+  .draw-line,
+  .draw-circle,
+  .draw-check,
+  .draw-x1,
+  .draw-x2,
+  .draw-check-selo {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
   }
 }

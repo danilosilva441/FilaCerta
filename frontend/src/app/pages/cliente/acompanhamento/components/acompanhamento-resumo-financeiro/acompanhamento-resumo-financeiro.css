@@ -1,0 +1,143 @@
+/* ============================================================
+   TRANSIÇÕES DO RESUMO FINANCEIRO
+   ============================================================ */
+.status-pgto-enter {
+  animation: pgtoFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.parcial-enter {
+  animation: pgtoFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.valor-bump {
+  animation: valorBump 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.card-pago-flash {
+  animation: pagoGlow 0.7s ease-out both;
+}
+
+@keyframes pgtoFadeIn {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes valorBump {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.7;
+  }
+  60% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes pagoGlow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(16, 185, 129, 0);
+  }
+}
+
+/* ============================================================
+   ANIMAÇÕES DOS SVGs DE PAGAMENTO
+   ============================================================ */
+
+/* PAGO — círculo + check se desenham com leve pop */
+.svg-pago {
+  animation: pagoPop 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.draw-circle {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawStroke 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.05s forwards;
+}
+
+.draw-check {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawStroke 0.32s cubic-bezier(0.4, 0, 0.2, 1) 0.28s forwards;
+}
+
+@keyframes pagoPop {
+  0% {
+    transform: scale(0.75);
+  }
+  65% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* PENDENTE / PARCIAL — relógio com pulso suave e leve tique */
+.svg-relogio {
+  animation: relogioPulse 2.4s ease-in-out infinite;
+}
+
+.relogio-ponteiro {
+  transform-origin: 12px 12px;
+  animation: relogioTick 2.4s ease-in-out infinite;
+}
+
+@keyframes relogioPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+@keyframes relogioTick {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(12deg);
+  }
+  40% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes drawStroke {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ============================================================
+   ACESSIBILIDADE
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .status-pgto-enter,
+  .parcial-enter,
+  .valor-bump,
+  .card-pago-flash,
+  .svg-pago,
+  .draw-circle,
+  .draw-check,
+  .svg-relogio,
+  .relogio-ponteiro {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}

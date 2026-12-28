@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './acompanhamento-status-header.html',
-  styleUrl: './acompanhamento-status-header.css'
+  styleUrl: './acompanhamento-status-header.css',
 })
 export class AcompanhamentoStatusHeaderComponent {
   readonly numero = input.required<number>();
@@ -15,26 +15,39 @@ export class AcompanhamentoStatusHeaderComponent {
   readonly classeCirculo = computed(() => {
     switch (this.status()) {
       case 'RECEBIDO':
-        return 'bg-info-light text-info';
+        return 'bg-sky-50 text-sky-600 border border-sky-200/70';
       case 'PREPARANDO':
-        return 'bg-warning-light text-warning circle-pulse';
+        return 'bg-amber-50 text-amber-600 border border-amber-200/70';
       case 'PRONTO':
-        return 'bg-success-light text-success circle-bounce';
+        return 'bg-emerald-50 text-emerald-600 border border-emerald-200/70';
       case 'SERVIDO':
-        return 'bg-success text-white';
+        return 'bg-emerald-600 text-white';
       case 'ENTREGUE':
-        return 'bg-success-light text-success ring-2 ring-success/30 circle-bounce';
+        return 'bg-emerald-50 text-emerald-600 border border-emerald-200/70 ring-2 ring-emerald-300/50';
       case 'CANCELADO':
-        return 'bg-danger-light text-danger';
+        return 'bg-red-50 text-red-600 border border-red-200/70';
       default:
-        return 'bg-gray-100 text-gray-500';
+        return 'bg-gray-100 text-gray-500 border border-gray-200/70';
+    }
+  });
+
+  readonly classeAura = computed(() => {
+    switch (this.status()) {
+      case 'PREPARANDO':
+        return 'aura-preparando';
+      case 'PRONTO':
+        return 'aura-pronto';
+      case 'ENTREGUE':
+        return 'aura-entregue';
+      default:
+        return '';
     }
   });
 
   readonly classeMensagem = computed(() => {
     const status = this.status();
-    if (status === 'PRONTO' || status === 'SERVIDO') return 'text-success';
-    if (status === 'CANCELADO') return 'text-danger';
+    if (status === 'PRONTO' || status === 'SERVIDO') return 'text-emerald-600';
+    if (status === 'CANCELADO') return 'text-red-600';
     return 'text-gray-600';
   });
 }

@@ -3,7 +3,13 @@
 }
 
 .carrinho-bar-com-navbar {
-  bottom: calc(64px + 0.75rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .carrinho-bar-com-navbar {
+    bottom: 1rem;
+  }
 }
 
 .carrinho-bar-btn {
@@ -18,5 +24,12 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* Acessibilidade — prefers reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .carrinho-bar-btn {
+    animation: none;
   }
 }

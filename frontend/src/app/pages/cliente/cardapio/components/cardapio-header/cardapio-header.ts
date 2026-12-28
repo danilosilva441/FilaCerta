@@ -12,4 +12,5 @@ import { RouterModule } from '@angular/router';
 export class CardapioHeaderComponent {
   readonly isModoEdicao = input<boolean>(false);
   readonly isModoAcrescimo = input<boolean>(false);
+  readonly comNavbar = input<boolean>(false);
 }

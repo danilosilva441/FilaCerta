@@ -1,26 +1,69 @@
+/* ============================================================
+   ACOMPANHAMENTO.CSS — Página de Acompanhamento
+   Tema Branco + Vermelho
+   Mobile-first, 4 zonas visuais
+   ============================================================ */
+
 .acompanhamento-page {
-  @apply min-h-dvh bg-gray-50
+  @apply min-h-dvh
          flex flex-col items-center
          px-4 py-6 font-sans antialiased relative;
 
+  background-color: var(--fc-bg, #f3f4f6);
   padding-top: max(1.5rem, env(safe-area-inset-top, 0px));
   padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
 }
 
+/* ============================================================
+   CONTAINER — Máx 448px, 4 zonas com gaps distintos
+   ============================================================ */
 .acompanhamento-container {
-  @apply w-full max-w-md flex flex-col gap-4 pt-2;
+  @apply w-full max-w-md flex flex-col;
+  gap: 1.25rem; /* 20px entre zonas */
+  padding-top: 0.5rem;
 }
 
+/* ============================================================
+   ZONA — Agrupamento visual
+   ============================================================ */
+.acompanhamento-zona {
+  @apply flex flex-col;
+  gap: 0.75rem; /* 12px entre componentes da mesma zona */
+}
+
+/* Zona 3 (detalhes): itens + financeiro ficam "colados" */
+.acompanhamento-detalhes {
+  gap: 0.5rem; /* 8px entre itens e financeiro */
+}
+
+/* Zona 4 (ações): separada por uma linha sutil */
+.acompanhamento-acoes {
+  @apply pt-4 mt-1 border-t border-black/[0.06];
+}
+
+/* ============================================================
+   LINK "SOBRE" — Flutuante no canto superior direito
+   ============================================================ */
 .page-sobre-link {
   @apply absolute right-4 z-10
          inline-flex items-center justify-center gap-1.5
          px-3 rounded-lg
          text-xs font-bold text-gray-600
-         bg-white ring-1 ring-gray-200 shadow-sm
-         hover:text-primary-700 hover:bg-primary-50
+         bg-white border border-black/[0.08] shadow-sm
+         hover:text-red-600 hover:bg-red-50 hover:border-red-200/70
          transition-all active:scale-95
          touch-manipulation select-none
          min-h-[44px];
 
   top: max(1rem, env(safe-area-inset-top, 0px));
+}
+
+/* ============================================================
+   RESPONSIVO — Desktop: container mais largo, 2 colunas?
+   ============================================================ */
+@media (min-width: 768px) {
+  .acompanhamento-container {
+    max-width: 28rem; /* 448px (um pouco mais largo que mobile) */
+    gap: 1.5rem;
+  }
 }
