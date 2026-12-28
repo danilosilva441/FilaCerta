@@ -1,0 +1,51 @@
+<div
+  class="fc-glass p-4 rounded-2xl mb-6 flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between"
+>
+  <!-- ===== Busca ===== -->
+  <div class="relative w-full sm:w-1/2">
+    <div
+      class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400"
+      aria-hidden="true"
+    >
+      <svg
+        class="w-5 h-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+    </div>
+
+    <input
+      type="search"
+      [ngModel]="termoPesquisa()"
+      (ngModelChange)="termoPesquisaChange.emit($event)"
+      placeholder="Pesquisar por nome ou descrição..."
+      aria-label="Pesquisar produtos"
+      class="input-mobile-safe w-full pl-10 pr-4 py-3 rounded-xl border border-black/[0.08] bg-white text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-red-500 focus:border-red-300 focus:outline-none transition-all"
+    />
+  </div>
+
+  <!-- ===== Categoria ===== -->
+  <div class="w-full sm:w-auto flex items-center gap-3">
+    <label for="filtro-categoria" class="text-sm font-bold text-gray-600 whitespace-nowrap">
+      Categoria:
+    </label>
+    <select
+      id="filtro-categoria"
+      [ngModel]="categoriaSelecionada()"
+      (ngModelChange)="categoriaSelecionadaChange.emit($event)"
+      class="input-mobile-safe w-full sm:w-48 rounded-xl border border-black/[0.08] bg-white text-gray-900 p-3 cursor-pointer focus:ring-2 focus:ring-red-500 focus:border-red-300 focus:outline-none transition-all"
+    >
+      <option [ngValue]="null">Todas</option>
+      @for (cat of categorias(); track cat.id) {
+        <option [ngValue]="cat.id">{{ cat.nome }}</option>
+      }
+    </select>
+  </div>
+</div>

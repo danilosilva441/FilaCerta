@@ -1,15 +1,15 @@
-import { CommonModule } from '@angular/common';
 import {
-  ChangeDetectorRef,
+  ChangeDetectionStrategy,
   Component,
-  ElementRef,
-  OnDestroy,
+  computed,
+  DestroyRef,
+  inject,
   OnInit,
-  ViewChild,
+  signal,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { debounceTime } from 'rxjs';
 
 import {
   AtualizarPedidoRequest,
@@ -25,96 +25,124 @@ import { PedidoService } from '../../../core/services/pedido.service';
 import { ProdutoService } from '../../../core/services/produto.service';
 import { WebsocketService } from '../../../core/services/websocket.service';
 
-interface ItemCarrinho {
-  produto: Produto;
-  quantidade: number;
-  observacao: string;
-}
+import {
+  CategoriaFiltro,
+  FormaPagamentoCliente,
+  ItemCarrinho,
+  TipoPedidoCliente,
+} from './cardapio.types';
+import { CardapioCarrinhoBarComponent } from './components/cardapio-carrinho-bar/cardapio-carrinho-bar';
+import { CardapioCarrinhoModalComponent } from './components/cardapio-carrinho-modal/cardapio-carrinho-modal';
+import { CardapioFiltrosComponent } from './components/cardapio-filtros/cardapio-filtros';
+import { CardapioHeaderComponent } from './components/cardapio-header/cardapio-header';
+import { CardapioProdutoCardComponent } from './components/cardapio-produto-card/cardapio-produto-card';
+
+const CHAVE_RASCUNHO = 'filacerta_rascunho_pedido';
+const VALIDADE_RASCUNHO_MS = 6 * 60 * 60 * 1000; // 6h
 
 @Component({
   selector: 'app-cardapio',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [
+    CardapioHeaderComponent,
+    CardapioFiltrosComponent,
+    CardapioProdutoCardComponent,
+    CardapioCarrinhoBarComponent,
+    CardapioCarrinhoModalComponent,
+  ],
   templateUrl: './cardapio.html',
   styleUrls: ['./cardapio.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CardapioComponent implements OnInit, OnDestroy {
-  // ---------- Cardápio ----------
-  categorias: { id?: number; nome: string }[] = [{ nome: 'Todos' }];
-  categoriaSelecionada?: number = undefined;
-  produtos: Produto[] = [];
-  carregandoProdutos = true;
-  termoBusca = '';
+export class CardapioComponent implements OnInit {
+  private readonly produtoService = inject(ProdutoService);
+  private readonly pedidoService = inject(PedidoService);
+  private readonly router = inject(Router);
+  private readonly notificationService = inject(NotificationService);
+  private readonly authService = inject(AuthService);
+  private readonly caixaService = inject(CaixaService);
+  private readonly categoriaService = inject(CategoriaService);
+  private readonly websocketService = inject(WebsocketService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  // ====== Estado do Cardápio ======
+  readonly categorias = signal<CategoriaFiltro[]>([{ nome: 'Todos' }]);
+  readonly categoriaSelecionada = signal<number | undefined>(undefined);
+  readonly produtos = signal<Produto[]>([]);
+  readonly carregandoProdutos = signal(true);
+  readonly termoBusca = signal('');
   readonly skeletons = [1, 2, 3];
 
-  // ---------- Carrinho ----------
-  carrinho: ItemCarrinho[] = [];
-  isCarrinhoAberto = false;
-  etapaAtual: 1 | 2 = 1;
-  tentouEnviar = false;
+  // ====== Estado do Carrinho & Identificação ======
+  readonly carrinho = signal<ItemCarrinho[]>([]);
+  readonly isCarrinhoAberto = signal(false);
+  readonly nomeCliente = signal('');
+  readonly tipoPedido = signal<TipoPedidoCliente>('COMER_AQUI');
+  readonly formaPagamento = signal<FormaPagamentoCliente>('PIX');
 
-  // ---------- Identificação ----------
-  nomeCliente = '';
-  tipoPedido: 'LEVAR' | 'COMER_AQUI' = 'COMER_AQUI';
-  formaPagamento: 'PIX' | 'CARTAO' | 'DINHEIRO' = 'PIX';
+  // ====== Contexto ======
+  readonly isDono = signal(false);
+  readonly jaPago = signal(false);
+  readonly isModoEdicao = signal(false);
+  readonly isModoAcrescimo = signal(false);
+  readonly isProcessando = signal(false);
+  readonly cozinhaDisponivel = signal(false);
 
-  // ---------- Contexto ----------
-  isDono = false;
-  jaPago = false;
-  isModoEdicao = false;
-  isModoAcrescimo = false;
-  isProcessando = false;
-  cozinhaDisponivel = false;
+  // ====== Computed ======
+  readonly produtosFiltrados = computed(() => {
+    const lista = this.produtos();
+    const termo = this.normalizar(this.termoBusca());
+    if (!termo) return lista;
 
-  @ViewChild('campoNome') campoNome?: ElementRef<HTMLInputElement>;
+    return lista.filter(
+      (p) =>
+        this.normalizar(p.nome).includes(termo) ||
+        this.normalizar(p.descricao ?? '').includes(termo),
+    );
+  });
 
-  private readonly CHAVE_RASCUNHO = 'filacerta_rascunho_pedido';
-  private readonly VALIDADE_RASCUNHO_MS = 6 * 60 * 60 * 1000; // 6h
+  readonly quantidadesPorProduto = computed(() => {
+    const mapa = new Map<number, number>();
+    for (const item of this.carrinho()) {
+      mapa.set(item.produto.id, item.quantidade);
+    }
+    return mapa;
+  });
 
-  private monitoramentoSubscription?: Subscription;
-  private pedidoSubscription?: Subscription;
+  readonly totalItens = computed(() =>
+    this.carrinho().reduce((acc, item) => acc + item.quantidade, 0),
+  );
 
-  constructor(
-    private readonly produtoService: ProdutoService,
-    private readonly pedidoService: PedidoService,
-    private readonly router: Router,
-    private readonly cdr: ChangeDetectorRef,
-    private readonly notificationService: NotificationService,
-    private readonly authService: AuthService,
-    private readonly caixaService: CaixaService,
-    private readonly categoriaService: CategoriaService,
-    private readonly websocketService: WebsocketService,
-  ) {}
+  readonly total = computed(() =>
+    this.carrinho().reduce((acc, item) => acc + item.produto.preco * item.quantidade, 0),
+  );
 
-  // ============================================================
-  // CICLO DE VIDA
-  // ============================================================
+  // ====== Ciclo de Vida ======
   ngOnInit(): void {
-    // 1. Descobre se quem abriu o cardápio é o dono
-    this.isDono = this.authService.isDono();
+    const dono = this.authService.isDono();
+    this.isDono.set(dono);
 
     const pedidoAtivo = localStorage.getItem('filacerta_pedido_ativo');
 
-    // Sem pedido ativo: rasga os crachás antigos
     if (!pedidoAtivo) {
       sessionStorage.removeItem('filacerta_modo_edicao');
       sessionStorage.removeItem('filacerta_modo_acrescimo');
     }
 
-    const modoEdicao = sessionStorage.getItem('filacerta_modo_edicao');
-    const modoAcrescimo = sessionStorage.getItem('filacerta_modo_acrescimo');
+    const modoEdicao = Boolean(sessionStorage.getItem('filacerta_modo_edicao'));
+    const modoAcrescimo = Boolean(sessionStorage.getItem('filacerta_modo_acrescimo'));
 
-    this.isModoEdicao = !!modoEdicao;
-    this.isModoAcrescimo = !!modoAcrescimo;
+    this.isModoEdicao.set(modoEdicao);
+    this.isModoAcrescimo.set(modoAcrescimo);
 
-    // Cliente com pedido em andamento e sem intenção de editar → vai para a fila
-    if (pedidoAtivo && !modoEdicao && !modoAcrescimo && !this.isDono) {
+    // Cliente com pedido ativo sem intenção de editar/acrescentar → vai acompanhar
+    if (pedidoAtivo && !modoEdicao && !modoAcrescimo && !dono) {
       void this.router.navigate(['/cliente/acompanhamento', pedidoAtivo]);
       return;
     }
 
-    // Dono com lixo na memória → limpa em silêncio
-    if (this.isDono && pedidoAtivo && !modoEdicao && !modoAcrescimo) {
+    // Dono com pedido antigo salvo localmente → limpa em silêncio
+    if (dono && pedidoAtivo && !modoEdicao && !modoAcrescimo) {
       localStorage.removeItem('filacerta_pedido_ativo');
     }
 
@@ -124,7 +152,7 @@ export class CardapioComponent implements OnInit, OnDestroy {
     } else if (pedidoAtivo && modoAcrescimo) {
       this.prepararAcrescimo(pedidoAtivo);
       this.iniciarMonitoramentoPedido(pedidoAtivo);
-    } else if (!this.isDono) {
+    } else if (!dono) {
       this.restaurarRascunho();
     }
 
@@ -133,164 +161,456 @@ export class CardapioComponent implements OnInit, OnDestroy {
     this.iniciarMonitoramentoCaixa();
   }
 
-  ngOnDestroy(): void {
-    this.monitoramentoSubscription?.unsubscribe();
-    this.pedidoSubscription?.unsubscribe();
-  }
-
-  // ============================================================
-  // MODO EDIÇÃO / ACRÉSCIMO
-  // ============================================================
-  private carregarCarrinhoParaEdicao(codigo: string): void {
-    this.pedidoService.acompanharPedido(codigo).subscribe({
-      next: (pedidoAntigo) => {
-        this.nomeCliente = pedidoAntigo.nomeCliente;
-        this.tipoPedido = pedidoAntigo.tipo as any;
-        this.formaPagamento = pedidoAntigo.formaPagamento as any;
-
-        this.carrinho = pedidoAntigo.itens.map((item) => ({
-          produto: {
-            id: item.produtoId,
-            nome: item.nomeProduto,
-            preco: item.precoUnitario,
-            disponivel: true,
-            descricao: '',
-          } as Produto,
-          quantidade: item.quantidade,
-          observacao: item.observacaoItem || '',
-        }));
-
-        this.notificationService.sucesso(
-          'Modo Edição',
-          'Seu pedido foi carregado. Adicione ou remova itens à vontade!',
-        );
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        sessionStorage.removeItem('filacerta_modo_edicao');
-        localStorage.removeItem('filacerta_pedido_ativo');
-      },
-    });
-  }
-
-  private prepararAcrescimo(codigo: string): void {
-    this.pedidoService.acompanharPedido(codigo).subscribe({
-      next: (pedidoAntigo) => {
-        this.nomeCliente = pedidoAntigo.nomeCliente;
-        this.tipoPedido = pedidoAntigo.tipo as any;
-        this.formaPagamento = pedidoAntigo.formaPagamento as any;
-
-        // Carrinho fica vazio de propósito: aqui só entram os itens novos
-
-        this.notificationService.sucesso(
-          'Conta Aberta',
-          'Escolha o que deseja adicionar à sua mesa!',
-        );
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        sessionStorage.removeItem('filacerta_modo_acrescimo');
-        localStorage.removeItem('filacerta_pedido_ativo');
-        void this.router.navigate(['/']);
-      },
-    });
-  }
-
-  // ============================================================
-  // CAIXA / DISPONIBILIDADE
-  // ============================================================
-  iniciarMonitoramentoCaixa(): void {
-    this.atualizarStatusCaixa();
-    this.monitoramentoSubscription = this.websocketService.caixa$.subscribe(() => {
-      this.atualizarStatusCaixa();
-    });
-  }
-
-  private atualizarStatusCaixa(): void {
-    this.caixaService.buscarCaixaAtual().subscribe({
-      next: (caixa) => {
-        const isDono = this.authService.isDono();
-
-        const disponivel =
-          isDono || (!!caixa && caixa.status === 'ABERTO' && caixa.cozinhaPausada !== true);
-
-        const mudouEstado = this.cozinhaDisponivel !== disponivel;
-        this.cozinhaDisponivel = disponivel;
-
-        if (mudouEstado) {
-          this.cdr.detectChanges();
-        }
-
-        if (!disponivel && this.carrinho.length > 0) {
-          this.carrinho = [];
-          this.isCarrinhoAberto = false;
-          this.limparRascunho();
-          this.notificationService.aviso(
-            'Cozinha indisponível',
-            'A cozinha foi pausada ou o caixa foi encerrado. Seu carrinho foi limpo.',
-          );
-        }
-
-        if (!disponivel) {
-          void this.router.navigate(['/']);
-        }
-      },
-      error: (err) => console.error('Erro ao verificar disponibilidade', err),
-    });
-  }
-
-  // ============================================================
-  // CATEGORIAS E PRODUTOS
-  // ============================================================
-  carregarCategorias(): void {
-    this.categoriaService.listarTodas().subscribe({
-      next: (dados) => {
-        this.categorias = [{ nome: 'Todos' }, ...dados];
-        this.cdr.detectChanges();
-      },
-    });
-  }
-
+  // ====== Filtros ======
   filtrarPorCategoria(id?: number): void {
-    if (this.categoriaSelecionada === id) return;
-    this.categoriaSelecionada = id;
-    this.produtos = [];
+    if (this.categoriaSelecionada() === id) return;
+    this.categoriaSelecionada.set(id);
+    this.produtos.set([]);
     this.carregarProdutos();
   }
 
-  carregarProdutos(): void {
-    this.carregandoProdutos = true;
-    this.produtoService.listar(this.categoriaSelecionada).subscribe({
-      next: (data) => {
-        this.produtos = data || [];
-        this.reconciliarCarrinho();
-        this.carregandoProdutos = false;
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        this.produtos = [];
-        this.carregandoProdutos = false;
-        this.cdr.detectChanges();
-      },
+  // ====== Carrinho ======
+  adicionarItem(produto: Produto): void {
+    if (!this.cozinhaDisponivel()) {
+      this.notificationService.aviso('Cozinha indisponível', 'A cozinha está pausada no momento.');
+      return;
+    }
+    if (!produto.disponivel) {
+      this.notificationService.aviso('Pausado', 'Este item não está disponível no momento.');
+      return;
+    }
+    if (produto.quantidadeDisponivel === 0) {
+      this.notificationService.aviso('Esgotado', 'Poxa, este item acabou agora mesmo!');
+      return;
+    }
+
+    const qtdAtual = this.quantidadesPorProduto().get(produto.id) ?? 0;
+    if (produto.quantidadeDisponivel != null && qtdAtual >= produto.quantidadeDisponivel) {
+      this.notificationService.aviso(
+        'Limite Atingido',
+        `Temos apenas ${produto.quantidadeDisponivel} unidades disponíveis no momento.`,
+      );
+      return;
+    }
+
+    this.carrinho.update((lista) => {
+      const existe = lista.some((i) => i.produto.id === produto.id);
+      if (existe) {
+        return lista.map((i) =>
+          i.produto.id === produto.id ? { ...i, quantidade: i.quantidade + 1 } : i,
+        );
+      }
+      return [...lista, { produto, quantidade: 1, observacao: '' }];
     });
+
+    this.salvarRascunho();
   }
 
-  /**
-   * Atualiza preço/disponibilidade dos itens do carrinho com os dados frescos
-   * da API. Evita carrinho restaurado com preço antigo.
-   */
+  removerItem(produto: Produto): void {
+    this.carrinho.update((lista) =>
+      lista
+        .map((i) => (i.produto.id === produto.id ? { ...i, quantidade: i.quantidade - 1 } : i))
+        .filter((i) => i.quantidade > 0),
+    );
+
+    this.salvarRascunho();
+
+    if (this.carrinho().length === 0 && this.isCarrinhoAberto()) {
+      this.fecharCarrinho();
+    }
+  }
+
+  atualizarObservacao(evento: { produtoId: number; observacao: string }): void {
+    this.carrinho.update((lista) =>
+      lista.map((i) =>
+        i.produto.id === evento.produtoId ? { ...i, observacao: evento.observacao } : i,
+      ),
+    );
+    this.salvarRascunho();
+  }
+
+  atualizarNomeCliente(nome: string): void {
+    this.nomeCliente.set(nome);
+    this.salvarRascunho();
+  }
+
+  atualizarTipoPedido(tipo: TipoPedidoCliente): void {
+    this.tipoPedido.set(tipo);
+    this.salvarRascunho();
+  }
+
+  abrirCarrinho(): void {
+    if (!this.cozinhaDisponivel()) {
+      this.notificationService.aviso('Cozinha indisponível', 'A cozinha está pausada no momento.');
+      return;
+    }
+    if (this.totalItens() === 0) {
+      this.notificationService.aviso('Carrinho Vazio', 'Adicione itens antes de fechar o pedido.');
+      return;
+    }
+    this.isCarrinhoAberto.set(true);
+  }
+
+  fecharCarrinho(): void {
+    this.isCarrinhoAberto.set(false);
+  }
+
+  // ====== Envio do Pedido ======
+  enviarPedido(): void {
+    if (this.isProcessando()) return;
+
+    if (!this.cozinhaDisponivel()) {
+      this.notificationService.aviso('Cozinha indisponível', 'A cozinha está pausada no momento.');
+      return;
+    }
+
+    if (this.nomeCliente().trim().length < 2) {
+      this.notificationService.aviso(
+        'Atenção',
+        'Por favor, informe seu nome para chamarmos quando estiver pronto!',
+      );
+      return;
+    }
+
+    if (this.carrinho().length === 0) return;
+
+    this.isProcessando.set(true);
+
+    const itens: ItemPedidoRequest[] = this.carrinho().map((item) => ({
+      produtoId: item.produto.id,
+      quantidade: item.quantidade,
+      observacaoItem: item.observacao.trim() || undefined,
+    }));
+
+    const codigoAtivo = localStorage.getItem('filacerta_pedido_ativo');
+
+    // 1. MODO EDIÇÃO (PUT)
+    if (this.isModoEdicao() && codigoAtivo) {
+      const updateRequest: AtualizarPedidoRequest = { itens };
+      this.pedidoService
+        .atualizarPedido(codigoAtivo, updateRequest)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (response) => {
+            sessionStorage.removeItem('filacerta_modo_edicao');
+            this.finalizarEnvio(response.codigoAcompanhamento);
+          },
+          error: (err) => this.tratarErroBackend(err),
+        });
+      return;
+    }
+
+    // 2. MODO ACRÉSCIMO (POST)
+    if (this.isModoAcrescimo() && codigoAtivo) {
+      const addRequest: AtualizarPedidoRequest = { itens };
+      this.pedidoService
+        .adicionarItensAoPedido(codigoAtivo, addRequest)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (response) => {
+            sessionStorage.removeItem('filacerta_modo_acrescimo');
+            this.finalizarEnvio(response.codigoAcompanhamento);
+          },
+          error: (err) => this.tratarErroBackend(err),
+        });
+      return;
+    }
+
+    // 3. NOVO PEDIDO (POST)
+    const request: CriarPedidoRequest = {
+      nomeCliente: this.nomeCliente().trim(),
+      tipo: this.tipoPedido(),
+      origem: this.isDono() ? 'MANUAL' : 'QR_CODE',
+      formaPagamento: this.formaPagamento(),
+      statusPagamento: this.isDono() ? (this.jaPago() ? 'PAGO' : 'AGUARDANDO') : 'AGUARDANDO',
+      itens,
+    };
+
+    this.pedidoService
+      .criarPedido(request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          if (response.codigoAcompanhamento && !this.isDono()) {
+            localStorage.setItem('filacerta_pedido_ativo', response.codigoAcompanhamento);
+          }
+          this.finalizarEnvio(response.codigoAcompanhamento);
+        },
+        error: (err) => this.tratarErroBackend(err),
+      });
+  }
+
+  // ====== Carregamento de dados e WebSockets ======
+  private carregarCategorias(): void {
+    this.categoriaService
+      .listarTodas()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (dados) => this.categorias.set([{ nome: 'Todos' }, ...dados]),
+      });
+  }
+
+  private carregarProdutos(): void {
+    this.carregandoProdutos.set(true);
+    this.produtoService
+      .listar(this.categoriaSelecionada())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.produtos.set(data ?? []);
+          this.reconciliarCarrinho();
+          this.carregandoProdutos.set(false);
+        },
+        error: () => {
+          this.produtos.set([]);
+          this.carregandoProdutos.set(false);
+        },
+      });
+  }
+
   private reconciliarCarrinho(): void {
-    if (this.carrinho.length === 0) return;
-
-    this.carrinho = this.carrinho.map((item) => {
-      const atual = this.produtos.find((p) => p.id === item.produto.id);
-      return atual ? { ...item, produto: atual } : item;
-    });
+    if (this.carrinho().length === 0) return;
+    const listaAtual = this.produtos();
+    this.carrinho.update((itens) =>
+      itens.map((item) => {
+        const fresco = listaAtual.find((p) => p.id === item.produto.id);
+        return fresco ? { ...item, produto: fresco } : item;
+      }),
+    );
   }
 
-  // ============================================================
-  // BUSCA
-  // ============================================================
+  private carregarCarrinhoParaEdicao(codigo: string): void {
+    this.pedidoService
+      .acompanharPedido(codigo)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (pedidoAntigo) => {
+          this.nomeCliente.set(pedidoAntigo.nomeCliente);
+          this.tipoPedido.set(this.normalizarTipoPedido(pedidoAntigo.tipo));
+          this.formaPagamento.set(this.normalizarFormaPagamento(pedidoAntigo.formaPagamento));
+
+          const itensCarregados: ItemCarrinho[] = (pedidoAntigo.itens ?? [])
+            .filter((item) => item.status !== 'CANCELADO')
+            .map((item) => ({
+              produto: {
+                id: item.produtoId,
+                nome: item.nomeProduto,
+                preco: item.precoUnitario,
+                disponivel: true,
+                descricao: '',
+                tempoPreparoMinutos: 0,
+                categoriaId: 0,
+                destinoPreparo: item.destinoPreparo,
+              },
+              quantidade: item.quantidade,
+              observacao: item.observacaoItem ?? '',
+            }));
+
+          this.carrinho.set(itensCarregados);
+          this.reconciliarCarrinho();
+          this.notificationService.sucesso(
+            'Modo Edição',
+            'Seu pedido foi carregado. Adicione ou remova itens à vontade!',
+          );
+        },
+        error: () => {
+          sessionStorage.removeItem('filacerta_modo_edicao');
+          localStorage.removeItem('filacerta_pedido_ativo');
+        },
+      });
+  }
+
+  private prepararAcrescimo(codigo: string): void {
+    this.pedidoService
+      .acompanharPedido(codigo)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (pedidoAntigo) => {
+          this.nomeCliente.set(pedidoAntigo.nomeCliente);
+          this.tipoPedido.set(this.normalizarTipoPedido(pedidoAntigo.tipo));
+          this.formaPagamento.set(this.normalizarFormaPagamento(pedidoAntigo.formaPagamento));
+          this.notificationService.sucesso(
+            'Conta Aberta',
+            'Escolha o que deseja adicionar à sua mesa!',
+          );
+        },
+        error: () => {
+          sessionStorage.removeItem('filacerta_modo_acrescimo');
+          localStorage.removeItem('filacerta_pedido_ativo');
+          void this.router.navigate(['/']);
+        },
+      });
+  }
+
+  private iniciarMonitoramentoCaixa(): void {
+    this.atualizarStatusCaixa();
+    this.websocketService.caixa$
+      .pipe(debounceTime(150), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.atualizarStatusCaixa());
+  }
+
+  private atualizarStatusCaixa(): void {
+    this.caixaService
+      .buscarCaixaAtual()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (caixa) => {
+          const disponivel =
+            this.authService.isDono() ||
+            (Boolean(caixa) && caixa?.status === 'ABERTO' && caixa.cozinhaPausada !== true);
+
+          this.cozinhaDisponivel.set(disponivel);
+
+          if (!disponivel && this.carrinho().length > 0) {
+            this.carrinho.set([]);
+            this.isCarrinhoAberto.set(false);
+            this.limparRascunho();
+            this.notificationService.aviso(
+              'Cozinha indisponível',
+              'A cozinha foi pausada ou o caixa foi encerrado. Seu carrinho foi limpo.',
+            );
+          }
+
+          if (!disponivel) {
+            void this.router.navigate(['/']);
+          }
+        },
+      });
+  }
+
+  private iniciarMonitoramentoPedido(codigo: string): void {
+    this.websocketService.pedidos$
+      .pipe(debounceTime(150), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.pedidoService
+          .acompanharPedido(codigo)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: (pedidoAtualizado) => {
+              if (this.isModoEdicao() && pedidoAtualizado.status !== 'RECEBIDO') {
+                this.notificationService.aviso(
+                  'Edição Encerrada',
+                  'O status do seu pedido mudou na cozinha. Não é mais possível editar.',
+                );
+                sessionStorage.removeItem('filacerta_modo_edicao');
+                void this.router.navigate(['/cliente/acompanhamento', codigo]);
+              }
+
+              if (
+                this.isModoAcrescimo() &&
+                (pedidoAtualizado.status === 'ENTREGUE' || pedidoAtualizado.status === 'CANCELADO')
+              ) {
+                this.notificationService.aviso(
+                  'Conta Encerrada',
+                  'Esta conta já foi finalizada pelo caixa.',
+                );
+                sessionStorage.removeItem('filacerta_modo_acrescimo');
+                void this.router.navigate(['/cliente/acompanhamento', codigo]);
+              }
+            },
+            error: (err) => {
+              if (err.status === 404 || err.status === 400 || err.status === 500) {
+                sessionStorage.removeItem('filacerta_modo_edicao');
+                sessionStorage.removeItem('filacerta_modo_acrescimo');
+                localStorage.removeItem('filacerta_pedido_ativo');
+                void this.router.navigate(['/']);
+              }
+            },
+          });
+      });
+  }
+
+  private finalizarEnvio(codigoAcompanhamento: string): void {
+    this.carrinho.set([]);
+    this.nomeCliente.set('');
+    this.isProcessando.set(false);
+    this.isCarrinhoAberto.set(false);
+    this.limparRascunho();
+
+    if (this.authService.isLogado()) {
+      void this.router.navigate(['/cozinha/painel']);
+    } else {
+      void this.router.navigate(['/cliente/acompanhamento', codigoAcompanhamento]);
+    }
+  }
+
+  private tratarErroBackend(err: unknown): void {
+    let mensagem = 'O pedido não pôde ser enviado. Tente novamente.';
+    let titulo = 'Erro no Pedido';
+
+    const payloadBruto = (err as { error?: unknown })?.error;
+    if (payloadBruto) {
+      try {
+        const formatado = (
+          typeof payloadBruto === 'string' ? JSON.parse(payloadBruto) : payloadBruto
+        ) as { mensagem?: string; erro?: string };
+        if (formatado?.mensagem) mensagem = formatado.mensagem;
+        if (formatado?.erro) titulo = formatado.erro;
+      } catch {
+        /* mantém mensagem padrão */
+      }
+    }
+
+    this.notificationService.erro(titulo, mensagem);
+    this.isProcessando.set(false);
+
+    const codigoAtivo = localStorage.getItem('filacerta_pedido_ativo');
+    if (sessionStorage.getItem('filacerta_modo_edicao') && codigoAtivo) {
+      sessionStorage.removeItem('filacerta_modo_edicao');
+      void this.router.navigate(['/cliente/acompanhamento', codigoAtivo]);
+    }
+  }
+
+  // ====== Rascunho (localStorage) ======
+  private salvarRascunho(): void {
+    if (this.isDono() || this.isModoEdicao() || this.isModoAcrescimo()) return;
+
+    if (this.carrinho().length === 0 && !this.nomeCliente().trim()) {
+      this.limparRascunho();
+      return;
+    }
+
+    localStorage.setItem(
+      CHAVE_RASCUNHO,
+      JSON.stringify({
+        nomeCliente: this.nomeCliente(),
+        tipoPedido: this.tipoPedido(),
+        carrinho: this.carrinho(),
+        salvoEm: Date.now(),
+      }),
+    );
+  }
+
+  private restaurarRascunho(): void {
+    const bruto = localStorage.getItem(CHAVE_RASCUNHO);
+    if (!bruto) return;
+
+    try {
+      const r = JSON.parse(bruto) as {
+        nomeCliente?: string;
+        tipoPedido?: string;
+        carrinho?: ItemCarrinho[];
+        salvoEm?: number;
+      };
+
+      if (!r?.salvoEm || Date.now() - r.salvoEm > VALIDADE_RASCUNHO_MS) {
+        this.limparRascunho();
+        return;
+      }
+
+      this.nomeCliente.set(r.nomeCliente ?? '');
+      this.tipoPedido.set(this.normalizarTipoPedido(r.tipoPedido));
+      this.carrinho.set(Array.isArray(r.carrinho) ? r.carrinho : []);
+    } catch {
+      this.limparRascunho();
+    }
+  }
+
+  private limparRascunho(): void {
+    localStorage.removeItem(CHAVE_RASCUNHO);
+  }
+
+  // ====== Helpers ======
   private normalizar(texto: string): string {
     return (texto ?? '')
       .normalize('NFD')
@@ -299,354 +619,12 @@ export class CardapioComponent implements OnInit, OnDestroy {
       .trim();
   }
 
-  get produtosFiltrados(): Produto[] {
-    const termo = this.normalizar(this.termoBusca);
-    if (!termo) return this.produtos;
-    return this.produtos.filter(
-      (p) =>
-        this.normalizar(p.nome).includes(termo) ||
-        this.normalizar(p.descricao ?? '').includes(termo),
-    );
+  private normalizarTipoPedido(tipo?: string): TipoPedidoCliente {
+    return tipo === 'LEVAR' ? 'LEVAR' : 'COMER_AQUI';
   }
 
-  // ============================================================
-  // CARRINHO
-  // ============================================================
-  adicionarItem(produto: Produto): void {
-    if (!this.cozinhaDisponivel) {
-      this.notificationService.aviso('Cozinha indisponível', 'A cozinha está pausada no momento.');
-      return;
-    }
-
-    if (!produto.disponivel) {
-      this.notificationService.aviso('Pausado', 'Este item não está disponível no momento.');
-      return;
-    }
-
-    if (produto.quantidadeDisponivel === 0) {
-      this.notificationService.aviso('Esgotado', 'Poxa, este item acabou agora mesmo!');
-      return;
-    }
-
-    const itemExistente = this.carrinho.find((item) => item.produto.id === produto.id);
-    const qtdAtual = itemExistente ? itemExistente.quantidade : 0;
-
-    if (
-      produto.quantidadeDisponivel !== undefined &&
-      produto.quantidadeDisponivel !== null &&
-      qtdAtual >= produto.quantidadeDisponivel
-    ) {
-      this.notificationService.aviso(
-        'Limite Atingido',
-        `Temos apenas ${produto.quantidadeDisponivel} unidades disponíveis no momento.`,
-      );
-      return;
-    }
-
-    if (itemExistente) {
-      itemExistente.quantidade++;
-    } else {
-      this.carrinho.push({ produto, quantidade: 1, observacao: '' });
-    }
-
-    this.salvarRascunho();
-  }
-
-  removerItem(produto: Produto): void {
-    const index = this.carrinho.findIndex((item) => item.produto.id === produto.id);
-    if (index === -1) return;
-
-    if (this.carrinho[index].quantidade <= 1) {
-      this.carrinho.splice(index, 1);
-    } else {
-      this.carrinho[index].quantidade--;
-    }
-
-    this.salvarRascunho();
-
-    // Carrinho esvaziou com o modal aberto: fecha para não ficar tela morta
-    if (this.carrinho.length === 0 && this.isCarrinhoAberto) {
-      this.fecharCarrinho();
-    }
-  }
-
-  getQuantidade(produto: Produto): number {
-    const item = this.carrinho.find((i) => i.produto.id === produto.id);
-    return item ? item.quantidade : 0;
-  }
-
-  get totalItens(): number {
-    return this.carrinho.reduce((acc, item) => acc + item.quantidade, 0);
-  }
-
-  get total(): number {
-    return this.carrinho.reduce((acc, item) => acc + item.produto.preco * item.quantidade, 0);
-  }
-
-  getItensCarrinho(): ItemCarrinho[] {
-    return this.carrinho;
-  }
-
-  abrirCarrinho(): void {
-    if (!this.cozinhaDisponivel) {
-      this.notificationService.aviso('Cozinha indisponível', 'A cozinha está pausada no momento.');
-      return;
-    }
-    if (this.totalItens === 0) {
-      this.notificationService.aviso('Carrinho Vazio', 'Adicione itens antes de fechar o pedido.');
-      return;
-    }
-    this.isCarrinhoAberto = true;
-    this.etapaAtual = 1;
-  }
-
-  fecharCarrinho(): void {
-    this.isCarrinhoAberto = false;
-    this.tentouEnviar = false;
-    this.etapaAtual = 1;
-  }
-
-  permiteObservacao(produto: Produto): boolean {
-    const categoriasBloqueadas = ['Bebidas', 'Acompanhamentos', 'Sobremesas'];
-    const nomeCategoria = produto.categoria?.nome || produto.categoria;
-    return !categoriasBloqueadas.includes(nomeCategoria as string);
-  }
-
-  // ============================================================
-  // WIZARD
-  // ============================================================
-  proximaEtapa(): void {
-    if (this.etapaAtual !== 1) return;
-
-    this.etapaAtual = 2;
-
-    if (!this.nomeCliente.trim()) {
-      this.cdr.detectChanges();
-      setTimeout(() => this.campoNome?.nativeElement.focus(), 50);
-    }
-  }
-
-  voltarEtapa(): void {
-    if (this.etapaAtual === 2) {
-      this.etapaAtual = 1;
-    }
-  }
-
-  // ============================================================
-  // ENVIO DO PEDIDO
-  // ============================================================
-  podeEnviar(): boolean {
-    return (
-      this.cozinhaDisponivel &&
-      this.nomeCliente.trim().length >= 2 &&
-      this.carrinho.length > 0 &&
-      !this.isProcessando
-    );
-  }
-
-  enviarPedido(): void {
-    if (!this.podeEnviar()) {
-      this.tentouEnviar = true;
-      if (!this.nomeCliente || this.nomeCliente.trim() === '') {
-        this.notificationService.aviso(
-          'Atenção',
-          'Por favor, informe seu nome para chamarmos quando estiver pronto!',
-        );
-      }
-      return;
-    }
-
-    this.isProcessando = true;
-    this.tentouEnviar = false;
-
-    const itens: ItemPedidoRequest[] = this.carrinho.map((item) => ({
-      produtoId: item.produto.id,
-      quantidade: item.quantidade,
-      observacaoItem: item.observacao.trim() || undefined,
-    }));
-
-    const modoEdicao = sessionStorage.getItem('filacerta_modo_edicao');
-    const modoAcrescimo = sessionStorage.getItem('filacerta_modo_acrescimo');
-    const codigoAtivo = localStorage.getItem('filacerta_pedido_ativo');
-
-    // 1. MODO EDIÇÃO (PUT) — substitui os itens
-    if (modoEdicao && codigoAtivo) {
-      const updateRequest: AtualizarPedidoRequest = { itens };
-
-      this.pedidoService.atualizarPedido(codigoAtivo, updateRequest).subscribe({
-        next: (response) => {
-          sessionStorage.removeItem('filacerta_modo_edicao');
-          this.finalizarEnvio(response.codigoAcompanhamento);
-        },
-        error: (err) => this.tratarErroBackend(err),
-      });
-
-      // 2. MODO ACRÉSCIMO (POST) — soma novos itens à conta existente
-    } else if (modoAcrescimo && codigoAtivo) {
-      const addRequest: AtualizarPedidoRequest = { itens };
-
-      this.pedidoService.adicionarItensAoPedido(codigoAtivo, addRequest).subscribe({
-        next: (response) => {
-          sessionStorage.removeItem('filacerta_modo_acrescimo');
-          this.finalizarEnvio(response.codigoAcompanhamento);
-        },
-        error: (err) => this.tratarErroBackend(err),
-      });
-
-      // 3. MODO NOVO PEDIDO (POST)
-    } else {
-      const request: CriarPedidoRequest = {
-        nomeCliente: this.nomeCliente.trim(),
-        tipo: this.tipoPedido,
-        origem: this.isDono ? 'MANUAL' : 'QR_CODE',
-        formaPagamento: this.formaPagamento,
-        statusPagamento: this.isDono ? (this.jaPago ? 'PAGO' : 'AGUARDANDO') : 'AGUARDANDO',
-        itens,
-      };
-
-      this.pedidoService.criarPedido(request).subscribe({
-        next: (response) => {
-          // Só amarra o aparelho ao pedido se NÃO for o dono
-          if (response.codigoAcompanhamento && !this.isDono) {
-            localStorage.setItem('filacerta_pedido_ativo', response.codigoAcompanhamento);
-          }
-
-          this.finalizarEnvio(response.codigoAcompanhamento);
-        },
-        error: (err) => this.tratarErroBackend(err),
-      });
-    }
-  }
-
-  private finalizarEnvio(codigoAcompanhamento: string): void {
-    this.carrinho = [];
-    this.nomeCliente = '';
-    this.isProcessando = false;
-    this.isCarrinhoAberto = false;
-    this.etapaAtual = 1;
-    this.limparRascunho();
-
-    // Logado (tem token) → cozinha. Cliente → acompanhamento.
-    if (this.authService.isLogado()) {
-      void this.router.navigate(['/cozinha/painel']);
-    } else {
-      void this.router.navigate(['/cliente/acompanhamento', codigoAcompanhamento]);
-    }
-  }
-
-  private tratarErroBackend(err: any): void {
-    let mensagemDoBackend = 'O pedido não pôde ser enviado. Tente novamente.';
-    let tituloDoBackend = 'Erro no Pedido';
-
-    if (err.error) {
-      try {
-        const erroFormatado = typeof err.error === 'string' ? JSON.parse(err.error) : err.error;
-        if (erroFormatado?.mensagem) mensagemDoBackend = erroFormatado.mensagem;
-        if (erroFormatado?.erro) tituloDoBackend = erroFormatado.erro;
-      } catch (e) {
-        console.error('Falha ao tentar ler o JSON do erro:', e);
-      }
-    }
-
-    this.notificationService.erro(tituloDoBackend, mensagemDoBackend);
-    this.isProcessando = false;
-    this.cdr.detectChanges();
-
-    // Erro ao salvar edição: devolve o cliente para o acompanhamento
-    const modoEdicao = sessionStorage.getItem('filacerta_modo_edicao');
-    const codigoAtivo = localStorage.getItem('filacerta_pedido_ativo');
-
-    if (modoEdicao && codigoAtivo) {
-      sessionStorage.removeItem('filacerta_modo_edicao');
-      void this.router.navigate(['/cliente/acompanhamento', codigoAtivo]);
-    }
-  }
-
-  // ============================================================
-  // MONITORAMENTO DO PEDIDO (WEBSOCKET)
-  // ============================================================
-  private iniciarMonitoramentoPedido(codigo: string): void {
-    this.pedidoSubscription = this.websocketService.pedidos$.subscribe(() => {
-      this.pedidoService.acompanharPedido(codigo).subscribe({
-        next: (pedidoAtualizado) => {
-          // REGRA 1 (EDIÇÃO): cozinha já começou → não pode mais editar
-          if (this.isModoEdicao && pedidoAtualizado.status !== 'RECEBIDO') {
-            this.notificationService.aviso(
-              'Edição Encerrada',
-              'O status do seu pedido mudou na cozinha. Não é mais possível editar.',
-            );
-            sessionStorage.removeItem('filacerta_modo_edicao');
-            void this.router.navigate(['/cliente/acompanhamento', codigo]);
-          }
-
-          // REGRA 2 (ACRÉSCIMO): só trava quando o caixa fecha a conta
-          if (
-            this.isModoAcrescimo &&
-            (pedidoAtualizado.status === 'ENTREGUE' || pedidoAtualizado.status === 'CANCELADO')
-          ) {
-            this.notificationService.aviso(
-              'Conta Encerrada',
-              'Esta conta já foi finalizada pelo caixa.',
-            );
-            sessionStorage.removeItem('filacerta_modo_acrescimo');
-            void this.router.navigate(['/cliente/acompanhamento', codigo]);
-          }
-        },
-        error: (err) => {
-          if (err.status === 404 || err.status === 400 || err.status === 500) {
-            sessionStorage.removeItem('filacerta_modo_edicao');
-            sessionStorage.removeItem('filacerta_modo_acrescimo');
-            localStorage.removeItem('filacerta_pedido_ativo');
-            void this.router.navigate(['/']);
-          }
-        },
-      });
-    });
-  }
-
-  // ============================================================
-  // RASCUNHO (localStorage)
-  // ============================================================
-  salvarRascunho(): void {
-    if (this.isDono || this.isModoEdicao || this.isModoAcrescimo) return;
-
-    if (this.carrinho.length === 0 && !this.nomeCliente.trim()) {
-      localStorage.removeItem(this.CHAVE_RASCUNHO);
-      return;
-    }
-
-    localStorage.setItem(
-      this.CHAVE_RASCUNHO,
-      JSON.stringify({
-        nomeCliente: this.nomeCliente,
-        tipoPedido: this.tipoPedido,
-        carrinho: this.carrinho,
-        salvoEm: Date.now(),
-      }),
-    );
-  }
-
-  private restaurarRascunho(): void {
-    const bruto = localStorage.getItem(this.CHAVE_RASCUNHO);
-    if (!bruto) return;
-
-    try {
-      const r = JSON.parse(bruto);
-
-      if (!r?.salvoEm || Date.now() - r.salvoEm > this.VALIDADE_RASCUNHO_MS) {
-        this.limparRascunho();
-        return;
-      }
-
-      this.nomeCliente = r.nomeCliente ?? '';
-      this.tipoPedido = r.tipoPedido ?? 'COMER_AQUI';
-      this.carrinho = Array.isArray(r.carrinho) ? r.carrinho : [];
-    } catch {
-      this.limparRascunho();
-    }
-  }
-
-  private limparRascunho(): void {
-    localStorage.removeItem(this.CHAVE_RASCUNHO);
+  private normalizarFormaPagamento(forma?: string): FormaPagamentoCliente {
+    if (forma === 'CARTAO' || forma === 'DINHEIRO') return forma;
+    return 'PIX';
   }
 }

@@ -1,0 +1,90 @@
+@let p = produto();
+
+<article
+  class="bg-white p-3 sm:p-4 rounded-xl shadow-sm border border-gray-100 flex justify-between items-center gap-2 sm:gap-4 transition-all duration-200"
+  [class.opacity-60]="indisponivel()">
+  <div class="flex-1 pr-2 sm:pr-4 min-w-0">
+    <div class="flex gap-2 mb-1 flex-wrap">
+      @if (!p.disponivel) {
+      <span
+        class="text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-md uppercase tracking-wider shadow-sm inline-flex items-center gap-1 bg-gray-500 text-white">
+        Pausado
+      </span>
+      } @else if (p.quantidadeDisponivel === 0) {
+      <span
+        class="text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-md uppercase tracking-wider shadow-sm inline-flex items-center gap-1 bg-danger text-white">
+        Esgotado
+      </span>
+      } @else if (p.quantidadeDisponivel != null && p.quantidadeDisponivel <= 5) { <span
+        class="text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md shadow-sm inline-flex items-center gap-1 bg-warning text-white">
+        Restam {{ p.quantidadeDisponivel }}
+        </span>
+        }
+    </div>
+
+    <h3 class="font-bold text-gray-800 text-base sm:text-lg truncate">{{ p.nome }}</h3>
+    @if (p.descricao) {
+    <p class="text-xs sm:text-sm text-gray-500 mt-0.5 sm:mt-1 line-clamp-2">
+      {{ p.descricao }}
+    </p>
+    }
+
+    <div class="flex items-center gap-2 sm:gap-3 mt-1.5 sm:mt-2">
+      <p class="text-primary-600 font-black text-base sm:text-lg tabular-nums">
+        R$ {{ p.preco | number: '1.2-2' }}
+      </p>
+
+      @if (p.destinoPreparo === 'BALCAO') {
+      <span
+        class="text-[10px] sm:text-xs bg-sky-100 text-sky-800 px-2 py-1 rounded-md font-bold inline-flex items-center gap-1">
+        Balcão
+      </span>
+      } @else {
+      <span
+        class="text-[10px] sm:text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-md font-medium inline-flex items-center gap-1">
+        {{ p.tempoPreparoMinutos }}min
+      </span>
+      }
+    </div>
+  </div>
+
+  <div class="flex-shrink-0 flex items-center justify-end">
+    @if (quantidade() === 0) {
+    <button type="button" (click)="adicionar.emit(p)" [disabled]="indisponivel()"
+      [attr.aria-label]="'Adicionar ' + p.nome"
+      class="w-11 h-11 rounded-full bg-primary-600 text-white shadow-md shadow-primary-600/25 flex items-center justify-center transition-all active:scale-90 touch-manipulation select-none hover:bg-primary-700 disabled:bg-gray-300 disabled:cursor-not-allowed disabled:shadow-none">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+        stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+    } @else {
+    <div
+      class="produto-stepper inline-flex items-center gap-1 h-11 p-1 bg-primary-50 ring-1 ring-primary-100 rounded-full"
+      role="group" [attr.aria-label]="'Quantidade de ' + p.nome">
+      <button type="button" (click)="remover.emit(p)" [attr.aria-label]="'Remover ' + p.nome"
+        class="w-9 h-9 rounded-full bg-white text-primary-700 ring-1 ring-primary-100 flex items-center justify-center transition-all active:scale-90 touch-manipulation select-none hover:bg-gray-50">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+          stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+
+      <span class="min-w-[1.5rem] text-center font-black text-primary-700 text-base tabular-nums" aria-live="polite">
+        {{ quantidade() }}
+      </span>
+
+      <button type="button" (click)="adicionar.emit(p)" [disabled]="indisponivel()"
+        [attr.aria-label]="'Adicionar ' + p.nome"
+        class="w-9 h-9 rounded-full bg-primary-600 text-white flex items-center justify-center transition-all active:scale-90 touch-manipulation select-none hover:bg-primary-700 disabled:bg-gray-300 disabled:cursor-not-allowed">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+          stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+    </div>
+    }
+  </div>
+</article>

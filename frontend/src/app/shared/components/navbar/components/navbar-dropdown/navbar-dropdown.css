@@ -1,0 +1,20 @@
+.dropdown-menu {
+  animation: dropdownFadeIn 0.18s var(--fc-ease-soft, cubic-bezier(0.4, 0, 0.2, 1));
+}
+
+@keyframes dropdownFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown-menu {
+    animation: none;
+  }
+}

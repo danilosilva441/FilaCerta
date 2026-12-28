@@ -1,69 +1,62 @@
-import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
-import { RouterModule } from '@angular/router';
-import { Subscription, timer } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { catchError, debounceTime, merge, of, switchMap, timer } from 'rxjs';
 
 import { CaixaService } from '../../../core/services/caixa.service';
+import { WebsocketService } from '../../../core/services/websocket.service';
+
+import { HomeBrandHeaderComponent } from './components/home-brand-header/home-brand-header';
+import {
+  HomeStatusCardComponent,
+  StatusLoja,
+} from './components/home-status-card/home-status-card';
+
+const INTERVALO_FALLBACK_MS = 15_000;
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [RouterLink, HomeBrandHeaderComponent, HomeStatusCardComponent],
   templateUrl: './home.html',
   styleUrls: ['./home.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HomeComponent implements OnInit, OnDestroy {
-  isAberto = false;
-  isPausado = false;
-  carregando = true;
+export class HomeComponent implements OnInit {
+  private readonly caixaService = inject(CaixaService);
+  private readonly websocketService = inject(WebsocketService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  private pollingSubscription?: Subscription;
-
-  constructor(
-    private readonly caixaService: CaixaService,
-    private readonly cdr: ChangeDetectorRef,
-  ) {}
+  readonly statusLoja = signal<StatusLoja>('CARREGANDO');
 
   ngOnInit(): void {
-    this.iniciarMonitoramentoLoja();
-  }
-
-  private iniciarMonitoramentoLoja(): void {
-    this.pararMonitoramentoLoja();
-
-    this.pollingSubscription = timer(0, 5000)
-      .pipe(switchMap(() => this.caixaService.buscarCaixaAtual()))
-      .subscribe({
-        next: (caixa) => this.atualizarEstadoLoja(caixa),
-        error: (erro) => this.tratarErroMonitoramento(erro),
+    // Reage instantaneamente a eventos de caixa via WebSocket,
+    // mantendo carga inicial + fallback periódico caso o WS oscile.
+    merge(
+      timer(0, INTERVALO_FALLBACK_MS),
+      this.websocketService.caixa$.pipe(debounceTime(150)),
+    )
+      .pipe(
+        switchMap(() =>
+          this.caixaService.buscarCaixaAtual().pipe(
+            catchError(() => of(null)),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((caixa) => {
+        if (caixa?.status === 'ABERTO') {
+          this.statusLoja.set(caixa.cozinhaPausada === true ? 'PAUSADO' : 'ABERTO');
+        } else {
+          this.statusLoja.set('FECHADO');
+        }
       });
-  }
-
-  private atualizarEstadoLoja(caixa: any): void {
-    this.isAberto = caixa?.status === 'ABERTO';
-    this.isPausado = this.isAberto && caixa?.cozinhaPausada === true;
-    this.carregando = false;
-
-    this.cdr.detectChanges();
-  }
-
-  private tratarErroMonitoramento(erro: unknown): void {
-    console.error('Erro ao buscar status da loja:', erro);
-
-    this.isAberto = false;
-    this.isPausado = false;
-    this.carregando = false;
-
-    this.cdr.detectChanges();
-  }
-
-  private pararMonitoramentoLoja(): void {
-    this.pollingSubscription?.unsubscribe();
-    this.pollingSubscription = undefined;
-  }
-
-  ngOnDestroy(): void {
-    this.pararMonitoramentoLoja();
   }
 }

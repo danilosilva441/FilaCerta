@@ -1,0 +1,136 @@
+@switch (status()) {
+  <!-- ===== CARREGANDO ===== -->
+  @case ('CARREGANDO') {
+    <section
+      class="home-card fc-glass p-6 rounded-2xl text-center flex flex-col items-center text-gray-500"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        class="w-10 h-10 mb-3 animate-pulse text-amber-500"
+        aria-hidden="true"
+      >
+        <path
+          d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"
+        ></path>
+      </svg>
+      <p class="font-medium text-center animate-pulse">Verificando se a chapa tá quente...</p>
+    </section>
+  }
+
+  <!-- ===== PAUSADO ===== -->
+  @case ('PAUSADO') {
+    <section
+      class="home-card home-card-hover fc-glass p-6 rounded-2xl shadow-xl border-t-4 border-amber-500 text-center transition-transform duration-200"
+      role="status"
+    >
+      <span
+        class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-black mb-4 tracking-wider bg-amber-50 text-amber-700 border border-amber-200/70"
+      >
+        <span class="w-2 h-2 rounded-full flex-shrink-0 bg-amber-500"></span>
+        ALTA DEMANDA
+      </span>
+
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">Pedidos pausados</h2>
+      <p class="text-gray-500 mb-6 font-medium leading-relaxed">
+        Temporariamente pausada para novos pedidos. Volto em instantes!
+      </p>
+
+      <button
+        type="button"
+        disabled
+        aria-disabled="true"
+        class="w-full py-4 rounded-xl font-black text-lg text-center min-h-[56px] flex items-center justify-center gap-2 bg-gray-200 text-gray-500 border border-black/[0.06] cursor-not-allowed select-none"
+      >
+        CARDÁPIO BLOQUEADO
+      </button>
+    </section>
+  }
+
+  <!-- ===== ABERTO ===== -->
+  @case ('ABERTO') {
+    <section
+      class="home-card home-card-hover fc-glass p-6 rounded-2xl shadow-xl border-t-4 border-emerald-500 text-center transition-transform duration-200"
+      role="status"
+    >
+      <span
+        class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-black mb-4 tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200/70"
+      >
+        <span class="home-badge-dot-pulse w-2 h-2 rounded-full flex-shrink-0 bg-emerald-500"></span>
+        ESTAMOS ABERTOS
+      </span>
+
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">Bem vindo!</h2>
+      <p class="text-gray-500 mb-6 font-medium leading-relaxed">
+        Faça seu pedido agora e acompanhe o preparo em tempo real!
+      </p>
+
+      <a
+        routerLink="/cliente/cardapio"
+        class="w-full py-4 rounded-xl font-black text-lg transition-all duration-200 text-center touch-manipulation select-none min-h-[56px] flex items-center justify-center gap-2 bg-red-600 text-white shadow-md shadow-red-600/25 hover:bg-red-700 active:scale-95"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="w-5 h-5"
+          aria-hidden="true"
+        >
+          <path d="M4 4h16v16H4z"></path>
+          <path d="M8 8h8"></path>
+          <path d="M8 12h8"></path>
+          <path d="M8 16h5"></path>
+        </svg>
+        VER CARDÁPIO
+      </a>
+    </section>
+  }
+
+  <!-- ===== FECHADO ===== -->
+  @case ('FECHADO') {
+    <section
+      class="home-card home-card-hover fc-glass p-6 rounded-2xl shadow-xl border-t-4 border-red-500 text-center transition-transform duration-200"
+      role="status"
+    >
+      <span
+        class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-black mb-4 tracking-wider bg-red-50 text-red-600 border border-red-200/70"
+      >
+        <span class="w-2 h-2 rounded-full flex-shrink-0 bg-red-500"></span>
+        ESTAMOS FECHADOS
+      </span>
+
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">Obrigado pela preferência!</h2>
+      <p class="text-gray-500 mb-6 font-medium leading-relaxed">
+        Voltamos em breve com os melhores lanches.
+      </p>
+
+      <div class="bg-white rounded-xl p-4 text-sm text-gray-700 border border-black/[0.06]">
+        <p class="font-black text-gray-900 mb-2 flex items-center justify-center gap-2">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="w-4 h-4"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          Horário de Funcionamento
+        </p>
+
+        <p class="font-medium">{{ diasFuncionamento() }}</p>
+        <p class="text-red-600 font-bold text-lg mt-0.5">{{ horarioFuncionamento() }}</p>
+      </div>
+    </section>
+  }
+}

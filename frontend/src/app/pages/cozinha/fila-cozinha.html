@@ -1,0 +1,70 @@
+<div
+  class="cozinha-top-container sticky top-0 md:top-[64px] z-30 bg-[var(--fc-bg)]/90 backdrop-blur-md border-b border-black/[0.06] px-4 pb-3">
+  <div class="max-w-7xl mx-auto">
+    <app-cozinha-header [abaAtiva]="abaAtiva()" [somAtivado]="somAtivado()" [qtdRecebidos]="pedidosRecebidos().length"
+      [qtdEmPreparo]="pedidosEmPreparo().length" [qtdProntos]="pedidosProntos().length"
+      (abaChange)="abaAtiva.set($event)" (alternarSom)="alternarSom()" (abrirQrCode)="exibirModalQrCode.set(true)"
+      (atualizarFila)="carregarFila()" />
+
+    <main class="cozinha-content">
+      @switch (abaAtiva()) {
+      @case ('RECEBIDOS') {
+      @if (pedidosRecebidos().length === 0) {
+      <div class="flex flex-col items-center justify-center py-20 text-gray-400 font-bold italic text-center">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+          class="w-14 h-14 mb-3 opacity-40" aria-hidden="true">
+          <path
+            d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6z">
+          </path>
+        </svg>
+        <p>Nenhum pedido novo</p>
+        <p class="text-sm font-normal not-italic mt-1">
+          Os pedidos aparecerão aqui automaticamente
+        </p>
+      </div>
+      } @else {
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        @for (pedido of pedidosRecebidos(); track obterPedidoId(pedido)) {
+        <app-cozinha-pedido-compacto-card [pedido]="pedido" (iniciarPreparo)="marcarItem($event)" />
+        }
+      </div>
+      }
+      }
+
+      @case ('PREPARANDO') {
+      @if (pedidosEmPreparo().length === 0) {
+      <div class="flex flex-col items-center justify-center py-20 text-gray-400 font-bold italic text-center">
+        <p>Chapa limpa.</p>
+      </div>
+      } @else {
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        @for (pedido of pedidosEmPreparo(); track obterPedidoId(pedido)) {
+        <app-cozinha-pedido-card [pedido]="pedido" variante="PREPARANDO" (marcarItem)="marcarItem($event)"
+          (cancelarItem)="cancelarItem($event)" (cancelarPedido)="cancelarPedido($event)" />
+        }
+      </div>
+      }
+      }
+
+      @case ('PRONTOS') {
+      @if (pedidosProntos().length === 0) {
+      <div class="flex flex-col items-center justify-center py-20 text-gray-400 font-bold italic text-center">
+        <p>Nenhum pedido aguardando entrega.</p>
+      </div>
+      } @else {
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        @for (pedido of pedidosProntos(); track obterPedidoId(pedido)) {
+        <app-cozinha-pedido-card [pedido]="pedido" variante="PRONTO" (marcarItem)="marcarItem($event)"
+          (cancelarItem)="cancelarItem($event)" (cancelarPedido)="cancelarPedido($event)" />
+        }
+      </div>
+      }
+      }
+      }
+    </main>
+  </div>
+</div>
+
+@if (exibirModalQrCode()) {
+<app-modal-qrcode [linkCardapio]="linkCardapio" (fechar)="exibirModalQrCode.set(false)" />
+}

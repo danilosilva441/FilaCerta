@@ -1,25 +1,28 @@
 <nav class="bottom-nav" aria-label="Navegação principal" role="navigation">
   <div class="bottom-nav-inner">
     <div class="bottom-nav-row" #navContainer>
-      <!-- LOGO (desktop) -->
+      <!-- Logo (desktop) -->
       <a routerLink="/" class="bottom-nav-logo" aria-label="Ir para a página inicial">
-        <svg class="w-7 h-7 nav-logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 11a9 9 0 0 1 18 0"></path>
-          <path d="M3 11h18"></path>
-          <path d="M5 11a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3"></path>
-          <path d="M4 16h16"></path>
-          <path d="M5 20h14"></path>
-        </svg>
-        <span class="font-black tracking-wider text-xl">Painel Fila Certa</span>
+        <span
+          class="w-9 h-9 rounded-xl bg-red-50 border border-red-200/70 flex items-center justify-center text-red-600"
+          aria-hidden="true">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 11a9 9 0 0 1 18 0"></path>
+            <path d="M3 11h18"></path>
+            <path d="M5 11a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3"></path>
+            <path d="M4 16h16"></path>
+            <path d="M5 20h14"></path>
+          </svg>
+        </span>
+        <span class="font-black tracking-tight text-lg text-gray-900">Fila Certa</span>
       </a>
 
-      <!-- PÍLULA DO NAME PILL (mobile) -->
+      <!-- Pílula deslizante (mobile) -->
       <div #namePill class="name-pill" aria-hidden="true"></div>
 
-      <!-- ITENS DE NAVEGAÇÃO -->
+      <!-- Itens -->
       <ul class="nav-items" [class.nav-items-single]="!authService.isDono()" role="list">
-        <!-- Cardápio -->
         <li class="nav-slot">
           <a routerLink="/cliente/cardapio" routerLinkActive="desktop-nav-active"
             [routerLinkActiveOptions]="{ exact: false }" (click)="selecionarItem(0)" class="nav-item"
@@ -35,7 +38,6 @@
         </li>
 
         @if (authService.isDono()) {
-        <!-- Cozinha -->
         <li class="nav-slot">
           <a routerLink="/cozinha/painel" routerLinkActive="desktop-nav-active"
             [routerLinkActiveOptions]="{ exact: false }" (click)="selecionarItem(1)" class="nav-item"
@@ -50,7 +52,6 @@
           </a>
         </li>
 
-        <!-- Balcão -->
         <li class="nav-slot">
           <a routerLink="/caixa/painel" routerLinkActive="desktop-nav-active"
             [routerLinkActiveOptions]="{ exact: false }" (click)="selecionarItem(2)" class="nav-item"
@@ -64,7 +65,6 @@
           </a>
         </li>
 
-        <!-- Mais -->
         <li class="nav-slot bottom-nav-item-dropdown">
           <button type="button" (click)="toggleMenu()" class="nav-item"
             [class.active]="activeIndex() === 3 || menuAberto()"
@@ -79,44 +79,7 @@
           </button>
 
           @if (menuAberto()) {
-          <div class="dropdown-menu" role="menu">
-            <a routerLink="/estoque/painel" (click)="fecharMenu(false)" class="dropdown-item" role="menuitem">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="dropdown-icon"
-                aria-hidden="true">
-                <path
-                  d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
-                </path>
-                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                <line x1="12" y1="22.08" x2="12" y2="12"></line>
-              </svg>
-              <span>Estoque</span>
-            </a>
-
-            <a routerLink="/configuracoes" (click)="fecharMenu(false)" class="dropdown-item" role="menuitem">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="dropdown-icon"
-                aria-hidden="true">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path
-                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
-                </path>
-              </svg>
-              <span>Configurações</span>
-            </a>
-
-            <button type="button" (click)="confirmarLogout()" class="dropdown-item dropdown-item-danger"
-              role="menuitem">
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="dropdown-icon"
-                aria-hidden="true">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                <polyline points="16 17 21 12 16 7"></polyline>
-                <line x1="21" y1="12" x2="9" y2="12"></line>
-              </svg>
-              <span>Sair</span>
-            </button>
-          </div>
+          <app-navbar-dropdown (navegar)="fecharMenu(false)" (sair)="confirmarLogout()" />
           }
         </li>
         }

@@ -1,12 +1,4 @@
-<!-- ============================================================
-     ACOMPANHAMENTO DO PEDIDO
-     Status visual + resumo + pagamento + ações
-     ============================================================ -->
-
 <div class="acompanhamento-page">
-  <!-- =========================
-       LINK SOBRE (discreto)
-       ========================= -->
   <a routerLink="/sobre" class="page-sobre-link" aria-label="Sobre nós">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
       stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">
@@ -16,431 +8,51 @@
     </svg>
     <span>Sobre</span>
   </a>
-  <!-- =========================
-       CARREGANDO
-       ========================= -->
+
   @if (!pedido()) {
-  <div class="acompanhamento-loading">
+  <div class="flex flex-col items-center justify-center flex-1 gap-3 text-gray-500">
     <svg class="w-8 h-8 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
       stroke-linecap="round" aria-hidden="true">
       <path d="M21 12a9 9 0 1 1-6.22-8.56"></path>
     </svg>
     <span>Buscando seu pedido...</span>
   </div>
-  }
-
-  <!-- =========================
-       CONTEÚDO
-       ========================= -->
-  @else {
+  } @else {
   @let p = pedido()!;
 
-  <!-- -------- STATUS VISUAL -------- -->
-  <header class="acompanhamento-status">
-    <div class="acompanhamento-circle" [ngClass]="getCorCirculo(p.status)">
-      @switch (p.status) {
-      @case ('RECEBIDO') {
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round" class="w-10 h-10">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-        <polyline points="14 2 14 8 20 8"></polyline>
-        <line x1="16" y1="13" x2="8" y2="13"></line>
-        <line x1="16" y1="17" x2="8" y2="17"></line>
-        <polyline points="10 9 9 9 8 9"></polyline>
-      </svg>
-      }
-      @case ('PREPARANDO') {
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-10 h-10">
-        <path
-          d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z">
-        </path>
-      </svg>
-      }
-      @case ('PRONTO') {
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-        stroke-linecap="round" stroke-linejoin="round" class="w-10 h-10">
-        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-      </svg>
-      }
-      @case ('SERVIDO') {
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-        stroke-linecap="round" stroke-linejoin="round" class="w-10 h-10">
-        <polyline points="20 6 9 17 4 12"></polyline>
-      </svg>
-      }
-      @case ('CANCELADO') {
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-        stroke-linecap="round" stroke-linejoin="round" class="w-10 h-10">
-        <circle cx="12" cy="12" r="10"></circle>
-        <line x1="15" y1="9" x2="9" y2="15"></line>
-        <line x1="9" y1="9" x2="15" y2="15"></line>
-      </svg>
-      }
-      @default {
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round" class="w-10 h-10" aria-hidden="true">
-        <path
-          d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
-        </path>
-        <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-        <line x1="12" y1="22.08" x2="12" y2="12"></line>
-        <circle cx="18" cy="18" r="5" fill="currentColor" stroke="none"></circle>
-        <polyline points="15.5 18 17 19.5 20.5 16" stroke="white" stroke-width="2"></polyline>
-      </svg>
-      }
-      }
-    </div>
+  <main class="acompanhamento-container">
+    <app-acompanhamento-status-header [numero]="p.numero" [status]="p.status" [mensagem]="statusMensagem()" />
 
-    <!-- Título + mensagem -->
-    <h1 class="acompanhamento-title">Pedido #{{ p.numero }}</h1>
-    <p class="acompanhamento-message" aria-live="polite" [ngClass]="{
-          'acompanhamento-message-success': p.status === 'PRONTO' || p.status === 'SERVIDO',
-          'acompanhamento-message-danger': p.status === 'CANCELADO',
-          'acompanhamento-message-neutral':
-            p.status !== 'PRONTO' && p.status !== 'SERVIDO' && p.status !== 'CANCELADO',
-        }">
-      {{ statusMensagem() }}
-    </p>
-  </header>
-
-  <!-- -------- AVISO DE ERRO DE REDE -------- -->
-  @if (erroRede()) {
-  <div class="acompanhamento-rede" role="status">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-      stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 flex-shrink-0 mt-0.5" aria-hidden="true">
-      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-      <line x1="12" y1="9" x2="12" y2="13"></line>
-      <line x1="12" y1="17" x2="12.01" y2="17"></line>
-    </svg>
-    <span>Sem conexão. Tentando novamente em instantes...</span>
-  </div>
-  }
-
-  <!-- -------- FILA E TEMPO ESTIMADO (calculado no backend) -------- -->
-  @if (filaInfo(); as fila) {
-  @if (fila.marco !== 'FINALIZADO') {
-  @if (fila.marco === 'SO_BALCAO') {
-  <section class="w-full max-w-md mx-auto mb-4 rounded-2xl bg-sky-50 border border-sky-200 p-4 text-left">
-    <p class="text-xs font-black uppercase tracking-wider text-sky-700 mb-1">
-      Entrega direta no Balcão
-    </p>
-    <p class="text-sm font-bold text-sky-900">{{ fila.mensagemFila }}</p>
-  </section>
-  } @else if (fila.marco === 'PRONTO') {
-  <section
-    class="w-full max-w-md mx-auto mb-4 rounded-2xl bg-emerald-50 border-2 border-emerald-400 p-4 text-center shadow-sm">
-    <p class="text-xs font-black uppercase tracking-wider text-emerald-700">
-      Sua vez chegou!
-    </p>
-    <p class="text-base font-black text-emerald-900 mt-0.5">{{ fila.mensagemFila }}</p>
-  </section>
-  } @else {
-  <section class="w-full max-w-md mx-auto mb-4 rounded-2xl border p-4 shadow-sm space-y-3" [ngClass]="{
-              'bg-white border-gray-200': fila.marco === 'AGUARDANDO',
-              'bg-amber-50/70 border-amber-300': fila.marco === 'CHEGANDO_PERTO',
-              'bg-orange-50 border-orange-400': fila.marco === 'PROXIMO' || fila.marco === 'NA_CHAPA',
-            }">
-    <!-- Cabeçalho da fila -->
-    <div class="flex items-center justify-between gap-2">
-      <span
-        class="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full"
-        [ngClass]="{
-                  'bg-gray-100 text-gray-700': fila.marco === 'AGUARDANDO',
-                  'bg-amber-200 text-amber-900': fila.marco === 'CHEGANDO_PERTO',
-                  'bg-orange-500 text-white animate-pulse':
-                    fila.marco === 'PROXIMO' || fila.marco === 'NA_CHAPA',
-                }">
-        @if (fila.marco === 'NA_CHAPA') {
-        Na chapa agora
-        } @else if (fila.marco === 'PROXIMO') {
-        Você é o próximo
-        } @else if (fila.marco === 'CHEGANDO_PERTO') {
-        Chegando perto
-        } @else {
-        {{ fila.posicaoNaFila }}º na fila
-        }
-      </span>
-
-      <span class="text-xs font-bold text-gray-500 tabular-nums">
-        Previsão:
-        <strong class="text-gray-900 text-sm">
-          {{ fila.tempoEstimadoMin }}–{{ fila.tempoEstimadoMax }} min
-        </strong>
-      </span>
-    </div>
-
-    <!-- Mensagem principal -->
-    <p class="text-sm font-bold text-gray-800">{{ fila.mensagemFila }}</p>
-
-    <!-- Detalhamento transparente da fila (pedidos + lanches na frente) -->
-    @if (fila.marco !== 'NA_CHAPA') {
-    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-200/70 text-center">
-      <div class="bg-white/80 rounded-xl py-2 px-2.5 border border-gray-100">
-        <p class="text-[10px] font-bold uppercase text-gray-500">Pedidos na frente</p>
-        <p class="text-lg font-black text-gray-900 tabular-nums">
-          {{ fila.pedidosNaFrente }}
-        </p>
-      </div>
-
-      <div class="bg-white/80 rounded-xl py-2 px-2.5 border border-gray-100">
-        <p class="text-[10px] font-bold uppercase text-gray-500">Lanches na frente</p>
-        <p class="text-lg font-black text-primary-600 tabular-nums">
-          {{ fila.itensPreparoNaFrente }}
-        </p>
-      </div>
-    </div>
-    }
-  </section>
-  }
-  }
-  }
-
-  <!-- -------- BANNER DE ALERTAS SONOROS + WEB PUSH -------- -->
-  @if (!isFinalizado() && p.status !== 'PRONTO') {
-  <section class="w-full max-w-md mx-auto mb-4">
-    @if (!alertasAtivos() && !pushAtivo()) {
-    <div class="rounded-2xl bg-gray-900 text-white p-4 shadow-md space-y-3">
-      <div class="flex items-start gap-3">
-        <div class="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center flex-shrink-0"
-          aria-hidden="true">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <p class="text-sm font-black">Ative os avisos da fila</p>
-          <p class="text-xs text-gray-300 mt-0.5 leading-relaxed">
-            Deixe o <strong>volume do celular alto</strong>. Avisaremos quando faltarem 2
-            pedidos, quando você for o próximo, ao ir pra chapa e quando ficar pronto — mesmo
-            com a tela bloqueada.
-          </p>
-          @if (isIosSemPwa) {
-          <p class="text-[11px] text-amber-300 mt-1.5">
-            No iPhone, para receber com a tela apagada, toque em Compartilhar → Adicionar à
-            Tela de Início.
-          </p>
-          }
-        </div>
-      </div>
-
-      <button type="button" (click)="ativarAlertas()"
-        class="w-full py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-sm active:scale-95 transition-all touch-manipulation">
-        Ativar Som e Notificações
-      </button>
-    </div>
-    } @else {
+    @if (erroRede()) {
     <div
-      class="flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5">
-      <div class="min-w-0">
-        <p class="text-xs font-black text-emerald-900">
-          @if (pushAtivo()) {
-          Avisos ativos (inclusive em 2º plano)
-          } @else {
-          Alertas sonoros ativos • Deixe o volume alto
-          }
-        </p>
-        <p class="text-[11px] font-medium text-emerald-700">
-          @if (pushAtivo()) {
-          Deixe o volume alto — pode bloquear a tela tranquilamente
-          } @else if (telaMantidaAcesa()) {
-          Tela mantida acesa automaticamente
-          } @else {
-          Mantenha esta aba aberta para ouvir os alertas
-          }
-        </p>
-      </div>
-      <button type="button" (click)="alertasAtivos() ? testarSomAlerta() : ativarAlertas()"
-        class="px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-100 active:scale-95 flex-shrink-0 touch-manipulation">
-        {{ alertasAtivos() ? 'Testar som' : 'Ativar som' }}
-      </button>
-    </div>
-    }
-  </section>
-  }
-
-  <!-- -------- LISTA DE ITENS (expansível) -------- -->
-  <section class="acompanhamento-card">
-    <button type="button" (click)="toggleItens()" class="acompanhamento-card-header"
-      [attr.aria-expanded]="itensExpandidos" aria-controls="lista-itens">
-      <h2 class="acompanhamento-card-title">Resumo dos itens</h2>
-
+      class="w-full p-3 rounded-xl bg-warning-light border border-warning/40 text-warning text-xs flex items-start gap-2"
+      role="status">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-        stroke-linecap="round" stroke-linejoin="round" class="acompanhamento-chevron"
-        [class.acompanhamento-chevron-aberto]="itensExpandidos" aria-hidden="true">
-        <polyline points="6 9 12 15 18 9"></polyline>
+        stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 flex-shrink-0 mt-0.5" aria-hidden="true">
+        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+        <line x1="12" y1="9" x2="12" y2="13"></line>
+        <line x1="12" y1="17" x2="12.01" y2="17"></line>
       </svg>
-    </button>
-
-    <div id="lista-itens" class="acompanhamento-itens" [class.acompanhamento-itens-recolhido]="!itensExpandidos"
-      [attr.aria-hidden]="!itensExpandidos">
-      @for (item of p.itens; track item.id) {
-      <div class="acompanhamento-item">
-        <span class="acompanhamento-item-nome">
-          {{ item.quantidade }}x {{ item.nomeProduto }}
-        </span>
-
-        <span class="flex-shrink-0">
-          @switch (item.status) {
-          @case ('ENTREGUE') {
-          <span class="acompanhamento-badge acompanhamento-badge-pronto"> Entregue </span>
-          }
-          @case ('PRONTO') {
-          <span class="acompanhamento-badge acompanhamento-badge-pronto"> Pronto </span>
-          }
-          @case ('PREPARANDO') {
-          <span class="acompanhamento-badge acompanhamento-badge-preparando">
-            Na chapa
-          </span>
-          }
-          @default {
-          @if (item.destinoPreparo === 'BALCAO') {
-          <span class="acompanhamento-badge bg-sky-100 text-sky-800">
-            Balcão
-          </span>
-          } @else {
-          <span class="acompanhamento-badge acompanhamento-badge-fila"> Fila </span>
-          }
-          }
-          }
-        </span>
-      </div>
-      }
-    </div>
-  </section>
-
-  <!-- -------- TOTAL + PAGAMENTO (unificado) -------- -->
-  <section class="acompanhamento-resumo-financeiro flex-wrap" [class.acompanhamento-resumo-cancelado]="isCancelado()"
-    [class.acompanhamento-resumo-ok]="
-        !isCancelado() && (p.statusPagamento === 'PAGO' || p.status === 'ENTREGUE')
-      " [class.acompanhamento-resumo-pendente]="
-        !isCancelado() && !(p.statusPagamento === 'PAGO' || p.status === 'ENTREGUE')
-      ">
-    <!-- Coluna esquerda: Valor Total -->
-    <div class="acompanhamento-resumo-col">
-      <p class="acompanhamento-resumo-label">Valor Total</p>
-      <p class="acompanhamento-resumo-total">R$ {{ p.valorTotal | number: '1.2-2' }}</p>
-    </div>
-
-    <!-- Coluna direita: Pagamento -->
-    @if (!isCancelado()) {
-    <div class="acompanhamento-resumo-col acompanhamento-resumo-col-right">
-      <p class="acompanhamento-resumo-forma">
-        {{ p.formaPagamento === 'NAO_INFORMADO' ? 'Pagar no balcão' : p.formaPagamento }}
-      </p>
-
-      <p class="acompanhamento-resumo-status" [class.acompanhamento-resumo-status-ok]="
-              p.statusPagamento === 'PAGO' || p.status === 'ENTREGUE'
-            " [class.acompanhamento-resumo-status-pendente]="
-              !(p.statusPagamento === 'PAGO' || p.status === 'ENTREGUE')
-            ">
-        @if (p.statusPagamento === 'PAGO' || p.status === 'ENTREGUE') {
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true">
-          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-          <polyline points="22 4 12 14.01 9 11.01"></polyline>
-        </svg>
-        Pago
-        } @else if (p.statusPagamento === 'PARCIAL') {
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"></circle>
-          <polyline points="12 6 12 12 16 14"></polyline>
-        </svg>
-        Pago parcial
-        } @else {
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true">
-          <circle cx="12" cy="12" r="10"></circle>
-          <polyline points="12 6 12 12 16 14"></polyline>
-        </svg>
-        Pendente
-        }
-      </p>
+      <span>Sem conexão. Tentando novamente em instantes...</span>
     </div>
     }
 
-    <!-- Faixa inferior: exibida apenas quando houver pagamento parcial (ex: R$ 20 pagos + R$ 16 de acréscimo) -->
-    @if (!isCancelado() && p.status !== 'ENTREGUE' && p.statusPagamento === 'PARCIAL') {
-    <div
-      class="w-full col-span-full mt-3 pt-3 border-t border-amber-200/80 flex items-center justify-between gap-3 text-xs sm:text-sm">
-      <div class="flex flex-col">
-        <span class="text-gray-500 font-medium">Já pago</span>
-        <span class="font-bold text-emerald-700"> R$ {{ p.valorPago | number: '1.2-2' }} </span>
-      </div>
-
-      <div class="flex flex-col text-right">
-        <span class="text-amber-800 font-medium">Falta pagar</span>
-        <span class="text-base font-black text-amber-700">
-          R$ {{ p.valorPendente | number: '1.2-2' }}
-        </span>
-      </div>
-    </div>
+    @if (filaInfo(); as fila) {
+    <app-acompanhamento-fila-card [fila]="fila" />
     }
-  </section>
 
-  <!-- -------- BOTÃO EDITAR -------- -->
-  @if (p.status === 'RECEBIDO') {
-  <button type="button" (click)="editarPedido()" class="acompanhamento-btn acompanhamento-btn-primary">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-      stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true">
-      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-    </svg>
-    Adicionar ou remover itens
-  </button>
-  }
+    @if (mostrarBannerAlertas()) {
+    <app-acompanhamento-alertas-banner [alertasAtivos]="alertasAtivos()" [pushAtivo]="pushAtivo()"
+      [telaMantidaAcesa]="telaMantidaAcesa()" [isIosSemPwa]="isIosSemPwa" (ativar)="ativarAlertas()"
+      (testarSom)="testarSomAlerta()" />
+    }
 
-  <!-- -------- BOTÃO PEDIR MAIS -------- -->
-  @if (p.status === 'PRONTO' || p.status === 'SERVIDO') {
-  <button type="button" (click)="adicionarMaisItens()" class="acompanhamento-btn acompanhamento-btn-primary">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-      stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true">
-      <line x1="12" y1="5" x2="12" y2="19"></line>
-      <line x1="5" y1="12" x2="19" y2="12"></line>
-    </svg>
-    Pedir mais itens (Adicionar à conta)
-  </button>
-  }
+    <app-acompanhamento-itens-card [itens]="p.itens" />
 
-  <!-- -------- BOTÃO CANCELAR (preenchido, vermelho suave) -------- -->
-  @if (podeCancelar()) {
-  <button type="button" (click)="cancelarPedidoPeloCliente()" class="acompanhamento-btn-cancelar">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-      stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true">
-      <circle cx="12" cy="12" r="10"></circle>
-      <line x1="15" y1="9" x2="9" y2="15"></line>
-      <line x1="9" y1="9" x2="15" y2="15"></line>
-    </svg>
-    Desistir e cancelar pedido
-  </button>
-  }
+    <app-acompanhamento-resumo-financeiro [pedido]="p" />
 
-  <!-- -------- AVISO DE CANCELADO -------- -->
-  @if (isCancelado()) {
-  <div class="acompanhamento-cancelado" role="status">
-    <p class="acompanhamento-cancelado-titulo">Pedido Cancelado</p>
-    <p class="acompanhamento-cancelado-texto">
-      Este pedido foi cancelado e não será preparado.
-    </p>
-  </div>
-  }
-
-  <!-- -------- BOTÃO NOVO PEDIDO -------- -->
-  @if (mostrarNovoPedido()) {
-  <button type="button" (click)="fazerNovoPedido()" class="acompanhamento-btn-novo">
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-      stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">
-      <path d="M3 11a9 9 0 0 1 18 0"></path>
-      <path d="M3 11h18"></path>
-      <path d="M5 11a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3"></path>
-      <path d="M4 16h16"></path>
-      <path d="M5 20h14"></path>
-    </svg>
-    FAZER NOVO PEDIDO
-  </button>
-  }
+    <app-acompanhamento-acoes [status]="p.status" (editar)="editarPedido()" (adicionarMais)="adicionarMaisItens()"
+      (cancelar)="cancelarPedidoPeloCliente()" (novoPedido)="fazerNovoPedido()" />
+  </main>
   }
 </div>

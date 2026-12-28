@@ -1,0 +1,264 @@
+<div
+  class="estoque-modal-backdrop fixed inset-0 z-40 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto"
+  (click)="fechar.emit()"
+  role="presentation"
+>
+  <div
+    class="estoque-modal fc-glass w-full max-w-lg rounded-2xl shadow-2xl flex flex-col relative z-[41]"
+    (click)="$event.stopPropagation()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-modal-produto"
+  >
+    <!-- Blob decorativo -->
+    <div
+      class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-red-100/60 blur-2xl pointer-events-none"
+      aria-hidden="true"
+    ></div>
+
+    <!-- ===== Header ===== -->
+    <div
+      class="p-5 sm:p-6 border-b border-black/[0.06] flex justify-between items-center gap-3 relative"
+    >
+      <h2 id="titulo-modal-produto" class="text-lg sm:text-xl font-black text-gray-900">
+        {{ produtoEdicao() ? 'Editar Produto' : 'Novo Produto' }}
+      </h2>
+
+      <button
+        type="button"
+        (click)="fechar.emit()"
+        aria-label="Fechar"
+        class="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full bg-white border border-black/[0.08] text-gray-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200/70 active:scale-95 transition-all touch-manipulation select-none"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="w-5 h-5"
+          aria-hidden="true"
+        >
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- ===== Body ===== -->
+    <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 bg-gray-50/70 relative">
+      <!-- Nome -->
+      <div class="w-full">
+        <label for="produto-nome" class="block text-sm font-bold text-gray-700 mb-1">
+          Nome do Lanche <span class="text-red-600">*</span>
+        </label>
+        <input
+          id="produto-nome"
+          type="text"
+          [ngModel]="form().nome"
+          (ngModelChange)="atualizarCampo('nome', $event)"
+          class="input-mobile-safe w-full px-4 py-3 bg-white border border-black/[0.08] rounded-xl text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-red-500 focus:border-red-300 focus:outline-none transition-all"
+        />
+      </div>
+
+      <!-- Descrição -->
+      <div class="w-full">
+        <label for="produto-descricao" class="block text-sm font-bold text-gray-700 mb-1">
+          Ingredientes/Descrição
+        </label>
+        <textarea
+          id="produto-descricao"
+          [ngModel]="form().descricao"
+          (ngModelChange)="atualizarCampo('descricao', $event)"
+          rows="2"
+          class="input-mobile-safe w-full px-4 py-3 bg-white border border-black/[0.08] rounded-xl text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-red-500 focus:border-red-300 focus:outline-none transition-all resize-none"
+        ></textarea>
+      </div>
+
+      <!-- Preço + Categoria -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="w-full">
+          <label for="produto-preco" class="block text-sm font-bold text-gray-700 mb-1">
+            Preço <span class="text-red-600">*</span>
+          </label>
+          <div class="relative">
+            <span
+              class="absolute left-4 top-1/2 -translate-y-1/2 text-red-600/70 font-bold pointer-events-none"
+            >
+              R$
+            </span>
+            <input
+              id="produto-preco"
+              type="number"
+              [ngModel]="form().preco"
+              (ngModelChange)="atualizarCampo('preco', $event)"
+              min="0"
+              step="0.5"
+              class="input-mobile-safe w-full pl-12 pr-4 py-3 bg-white border border-black/[0.08] rounded-xl text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-red-500 focus:border-red-300 focus:outline-none transition-all"
+            />
+          </div>
+        </div>
+
+        <div class="w-full">
+          <label for="produto-categoria" class="block text-sm font-bold text-gray-700 mb-1">
+            Categoria <span class="text-red-600">*</span>
+          </label>
+          <select
+            id="produto-categoria"
+            [ngModel]="form().categoriaId"
+            (ngModelChange)="atualizarCampo('categoriaId', $event)"
+            class="input-mobile-safe w-full px-4 py-3 bg-white border border-black/[0.08] rounded-xl text-gray-900 focus:ring-2 focus:ring-red-500 focus:border-red-300 focus:outline-none transition-all"
+          >
+            <option [ngValue]="null" disabled>Selecione...</option>
+            @for (cat of categorias(); track cat.id) {
+              <option [ngValue]="cat.id">{{ cat.nome }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- ===== Destino de Preparo (Cozinha vs Balcão) ===== -->
+      <div class="w-full">
+        <label class="block text-sm font-bold text-gray-700 mb-1">Onde este item sai?</label>
+        <div class="grid grid-cols-2 gap-2">
+          <!-- Cozinha -->
+          <button
+            type="button"
+            (click)="selecionarDestinoPreparo('COZINHA')"
+            class="py-2.5 px-3 rounded-xl text-xs font-bold border transition-all text-left flex flex-col gap-0.5 touch-manipulation active:scale-95"
+            [class]="
+              form().destinoPreparo === 'COZINHA'
+                ? 'bg-red-600 text-white border-red-600 shadow-md shadow-red-600/20'
+                : 'bg-white text-gray-700 border-black/[0.08] hover:bg-red-50 hover:text-red-600 hover:border-red-200/70'
+            "
+          >
+            <span>Cozinha / Chapa</span>
+            <span
+              class="text-[10px] font-medium"
+              [class]="form().destinoPreparo === 'COZINHA' ? 'text-red-100' : 'text-gray-500'"
+            >
+              Entra na fila da cozinha
+            </span>
+          </button>
+
+          <!-- Balcão -->
+          <button
+            type="button"
+            (click)="selecionarDestinoPreparo('BALCAO')"
+            class="py-2.5 px-3 rounded-xl text-xs font-bold border transition-all text-left flex flex-col gap-0.5 touch-manipulation active:scale-95"
+            [class]="
+              form().destinoPreparo === 'BALCAO'
+                ? 'bg-sky-600 text-white border-sky-600 shadow-md shadow-sky-600/20'
+                : 'bg-white text-gray-700 border-black/[0.08] hover:bg-sky-50 hover:text-sky-700 hover:border-sky-200/70'
+            "
+          >
+            <span>Balcão (Direto)</span>
+            <span
+              class="text-[10px] font-medium"
+              [class]="form().destinoPreparo === 'BALCAO' ? 'text-sky-100' : 'text-gray-500'"
+            >
+              Bebidas prontas (não vai pra chapa)
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tempo + Estoque -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="w-full">
+          <label for="produto-tempo" class="block text-sm font-bold text-gray-700 mb-1">
+            Tempo (Minutos)
+          </label>
+          <input
+            id="produto-tempo"
+            type="number"
+            [ngModel]="form().tempoPreparoMinutos"
+            (ngModelChange)="atualizarCampo('tempoPreparoMinutos', $event ?? 0)"
+            [disabled]="form().destinoPreparo === 'BALCAO'"
+            min="0"
+            class="input-mobile-safe w-full px-4 py-3 bg-white border border-black/[0.08] rounded-xl text-gray-900 focus:ring-2 focus:ring-red-500 focus:border-red-300 focus:outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-50"
+          />
+        </div>
+
+        <div class="w-full">
+          <label for="produto-estoque" class="block text-sm font-bold text-gray-700 mb-1">
+            Estoque Inicial
+          </label>
+          <input
+            id="produto-estoque"
+            type="number"
+            [ngModel]="form().quantidadeDisponivel"
+            (ngModelChange)="atualizarCampo('quantidadeDisponivel', $event)"
+            placeholder="Fica infinito se vazio"
+            min="0"
+            class="input-mobile-safe w-full px-4 py-3 bg-white border border-black/[0.08] rounded-xl text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-red-500 focus:border-red-300 focus:outline-none transition-all"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Footer ===== -->
+    <div
+      class="estoque-modal-footer p-5 sm:p-6 border-t border-black/[0.06] bg-white/70 rounded-b-2xl flex gap-3 justify-end relative"
+    >
+      <button
+        type="button"
+        (click)="fechar.emit()"
+        class="px-5 py-3 rounded-xl font-bold text-sm transition-all touch-manipulation select-none min-h-[48px] flex items-center justify-center gap-2 bg-white text-gray-700 border border-black/[0.08] hover:bg-red-50 hover:text-red-600 hover:border-red-200/70 active:scale-95 flex-1 sm:flex-initial"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="button"
+        (click)="salvar.emit(form())"
+        [disabled]="isProcessando()"
+        class="px-5 py-3 rounded-xl font-bold text-sm transition-all touch-manipulation select-none min-h-[48px] flex items-center justify-center gap-2 bg-red-600 text-white shadow-md shadow-red-600/20 hover:bg-red-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex-1 sm:flex-initial"
+      >
+        @if (isProcessando()) {
+          <svg
+            class="w-4 h-4 animate-spin"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <circle
+              class="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              stroke-width="4"
+            ></circle>
+            <path
+              class="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 0 1 8-8V0C5.4 0 0 5.4 0 12h4z"
+            ></path>
+          </svg>
+          Salvando...
+        } @else {
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="w-4 h-4"
+            aria-hidden="true"
+          >
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          Salvar
+        }
+      </button>
+    </div>
+  </div>
+</div>

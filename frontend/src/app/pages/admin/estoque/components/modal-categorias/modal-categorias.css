@@ -1,0 +1,35 @@
+/* styles.css */
+.fc-modal-backdrop {
+  padding-top: max(1rem, env(safe-area-inset-top, 0px));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+}
+
+.fc-modal {
+  max-height: 92dvh;
+  animation: fcSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fc-modal-footer {
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+}
+
+.input-mobile-safe {
+  font-size: 16px;
+}
+
+@keyframes fcSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-modal {
+    animation: none;
+  }
+}

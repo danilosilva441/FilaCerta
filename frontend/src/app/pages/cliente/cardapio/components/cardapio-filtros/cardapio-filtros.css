@@ -1,0 +1,11 @@
+.busca-input {
+  font-size: 16px;
+}
+
+.cardapio-categorias {
+  top: calc(max(0.75rem, env(safe-area-inset-top, 0px)) + 2.75rem);
+}
+
+.cardapio-categorias-scroll {
+  -webkit-overflow-scrolling: touch;
+}

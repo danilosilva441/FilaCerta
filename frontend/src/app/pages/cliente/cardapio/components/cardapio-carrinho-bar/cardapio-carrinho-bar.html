@@ -1,0 +1,11 @@
+<div class="carrinho-bar fixed inset-x-0 z-30 px-4 pointer-events-none" [class.carrinho-bar-com-navbar]="comNavbar()">
+  <button type="button" (click)="abrir.emit()"
+    class="carrinho-bar-btn pointer-events-auto w-full max-w-2xl mx-auto min-h-[56px] px-4 flex items-center gap-3 bg-primary-600 text-white rounded-2xl shadow-xl shadow-primary-600/30 hover:bg-primary-700 active:scale-[0.98] transition-all touch-manipulation select-none"
+    [attr.aria-label]="'Ver pedido: ' + totalItens() + ' itens'">
+    <span class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-sm font-black tabular-nums">
+      {{ totalItens() }}
+    </span>
+    <span class="flex-1 text-left font-bold text-base">Ver pedido</span>
+    <span class="font-black text-base tabular-nums">R$ {{ total() | number: '1.2-2' }}</span>
+  </button>
+</div>

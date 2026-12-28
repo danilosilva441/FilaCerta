@@ -1,22 +1,47 @@
-import { CommonModule } from '@angular/common';
-import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 
-import { Produto, DestinoPreparo } from '../../../core/models/produto.model';
+import { Produto } from '../../../core/models/produto.model';
 import { CategoriaService } from '../../../core/services/categoria.service';
 import { ModalService } from '../../../core/services/modal.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ProdutoService } from '../../../core/services/produto.service';
 
+import { EstoqueFiltrosComponent } from './components/estoque-filtros/estoque-filtros';
+import { EstoqueHeaderComponent } from './components/estoque-header/estoque-header';
+import { EstoqueProdutoCardComponent } from './components/estoque-produto-card/estoque-produto-card';
+import { ModalCategoriasComponent } from './components/modal-categorias/modal-categorias';
+import { ModalProdutoComponent } from './components/modal-produto/modal-produto';
+import {
+  CategoriaItem,
+  EventoSalvarCategoria,
+  extrairCategoriaId,
+  extrairNomeCategoria,
+  ProdutoFormPayload,
+} from './painel-produtos.types';
 
 @Component({
   selector: 'app-painel-produtos',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [
+    EstoqueHeaderComponent,
+    EstoqueFiltrosComponent,
+    EstoqueProdutoCardComponent,
+    ModalProdutoComponent,
+    ModalCategoriasComponent,
+  ],
   templateUrl: './painel-produtos.html',
   styleUrls: ['./painel-produtos.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PainelProdutosComponent implements OnInit {
   private readonly produtoService = inject(ProdutoService);
@@ -25,143 +50,45 @@ export class PainelProdutosComponent implements OnInit {
   private readonly modalService = inject(ModalService);
   private readonly destroyRef = inject(DestroyRef);
 
-  // === Signals de Estado ===
+  // ====== Estado principal ======
   readonly produtos = signal<Produto[]>([]);
-  readonly categorias = signal<any[]>([]);
+  readonly categorias = signal<CategoriaItem[]>([]);
   readonly isProcessando = signal(false);
 
-  // === Signals do Modal/Formulário ===
-  readonly isModalAberto = signal(false);
-  readonly modoEdicao = signal(false);
+  // ====== Filtros ======
+  readonly termoPesquisa = signal<string>('');
+  readonly categoriaSelecionada = signal<number | null>(null);
 
-  // Objeto base para o formulário
-  // 1. Atualize o form base
-  produtoForm = signal<any>({
-    nome: '',
-    descricao: '',
-    preco: 0,
-    categoriaId: null,
-    tempoPreparoMinutos: 0,
-    destinoPreparo: 'COZINHA' as DestinoPreparo,
-    disponivel: true,
-    quantidadeDisponivel: null,
-    versao: 0,
-  });
+  // ====== Modais ======
+  readonly isModalProdutoAberto = signal(false);
+  readonly produtoEditando = signal<Produto | null>(null);
 
-  private produtoIdEditando: number | null = null;
-
-  // ==========================================
-  // FILTROS E PESQUISA (Com reatividade moderna)
-  // ==========================================
-  termoPesquisa = signal<string>('');
-  categoriaSelecionada = signal<number | null>(null);
-  // ==========================================
-  // CONTROLE DO MODAL DE CATEGORIAS
-  // ==========================================
   readonly isModalCategoriaAberto = signal(false);
   readonly isProcessandoCategoria = signal(false);
-  categoriaForm = signal<{ id: number | null; nome: string }>({ id: null, nome: '' });
+  readonly resetCategoriaTrigger = signal(0);
 
-  abrirModalCategorias(): void {
-    this.categoriaForm.set({ id: null, nome: '' });
-    this.isModalCategoriaAberto.set(true);
-  }
-
-  fecharModalCategorias(): void {
-    this.isModalCategoriaAberto.set(false);
-  }
-
-  editarCategoria(cat: any): void {
-    this.categoriaForm.set({ id: cat.id, nome: cat.nome });
-  }
-
-  cancelarEdicaoCategoria(): void {
-    this.categoriaForm.set({ id: null, nome: '' });
-  }
-
-  salvarCategoria(): void {
-    const form = this.categoriaForm();
-    if (!form.nome || form.nome.trim() === '') {
-      this.notificationService.aviso('Atenção', 'O nome da categoria não pode ser vazio.');
-      return;
-    }
-
-    this.isProcessandoCategoria.set(true);
-    const requisicao$ = form.id
-      ? this.categoriaService.atualizar(form.id, { nome: form.nome })
-      : this.categoriaService.criar({ nome: form.nome });
-
-    requisicao$
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.isProcessandoCategoria.set(false)),
-      )
-      .subscribe({
-        next: () => {
-          this.notificationService.sucesso('Sucesso', 'Categoria salva com sucesso!');
-          this.carregarCategorias(); // Recarrega a lista de categorias
-
-          this.carregarProdutos(); // Recarrega os produtos para que peguem o novo nome da categoria!
-
-          this.cancelarEdicaoCategoria();
-        },
-        error: () => this.notificationService.erro('Erro', 'Falha ao salvar a categoria.'),
-      });
-  }
-
-  excluirCategoria(cat: any): void {
-    this.modalService.abrir({
-      titulo: 'Excluir Categoria?',
-      mensagem: `Tem certeza que deseja excluir "${cat.nome}"?`,
-      tipo: 'perigo',
-      textoConfirmar: 'Sim, excluir',
-      textoCancelar: 'Cancelar',
-      onConfirm: () => {
-        this.categoriaService.excluir(cat.id).subscribe({
-          next: () => {
-            this.notificationService.sucesso('Excluída', 'Categoria removida com sucesso.');
-            this.carregarCategorias();
-          },
-          error: (err) => {
-            // Caso tente excluir uma categoria que já tem produtos cadastrados
-            this.notificationService.erro(
-              'Ação Negada',
-              'Não é possível excluir uma categoria que possui produtos.',
-            );
-          },
-        });
-      },
-    });
-  }
-
-  // O 'computed' vigia automaticamente os sinais acima. Mudou um, ele refaz a lista!
-  produtosFiltrados = computed(() => {
+  // ====== Lista filtrada ======
+  readonly produtosFiltrados = computed(() => {
     const lista = this.produtos();
-    const termo = this.termoPesquisa().toLowerCase().trim();
+    if (!lista.length) return [];
+
+    const termo = this.normalizar(this.termoPesquisa());
     const catId = this.categoriaSelecionada();
-
-    if (!lista || lista.length === 0) return [];
-
     let filtrados = lista;
 
-    // 1. Filtra de forma blindada pelo Nome da Categoria
-    if (catId !== null && catId !== undefined && String(catId) !== 'null') {
-      // Encontra qual é o nome da categoria que está selecionada no filtro
-      const categoriaEncontrada = this.categorias().find((c) => Number(c.id) === Number(catId));
-      const nomeCatSelecionada = categoriaEncontrada ? categoriaEncontrada.nome : null;
-
-      if (nomeCatSelecionada) {
-        filtrados = filtrados.filter((p) => {
-          // O backend pode mandar o objeto completo ou apenas a string do nome
-          const nomeCategoriaProduto = p.categoria?.nome || p.categoria;
-          return nomeCategoriaProduto === nomeCatSelecionada;
-        });
+    if (catId != null) {
+      const cat = this.categorias().find((c) => Number(c.id) === Number(catId));
+      if (cat) {
+        filtrados = filtrados.filter((p) => extrairNomeCategoria(p) === cat.nome);
       }
     }
 
-    // 2. Filtra APENAS pelo Nome do Produto
-    if (termo !== '') {
-      filtrados = filtrados.filter((p) => p.nome.toLowerCase().includes(termo));
+    if (termo) {
+      filtrados = filtrados.filter(
+        (p) =>
+          this.normalizar(p.nome).includes(termo) ||
+          this.normalizar(p.descricao ?? '').includes(termo),
+      );
     }
 
     return filtrados;
@@ -172,12 +99,13 @@ export class PainelProdutosComponent implements OnInit {
     this.carregarProdutos();
   }
 
+  // ====== Carga de dados ======
   carregarCategorias(): void {
     this.categoriaService
       .listarTodas()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (cats) => this.categorias.set(cats),
+        next: (cats) => this.categorias.set(cats as CategoriaItem[]),
         error: () =>
           this.notificationService.erro('Erro', 'Não foi possível carregar as categorias.'),
       });
@@ -188,80 +116,40 @@ export class PainelProdutosComponent implements OnInit {
       .listar()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (prods) => this.produtos.set(prods),
+        next: (prods) => this.produtos.set(prods ?? []),
         error: () =>
           this.notificationService.erro('Erro', 'Não foi possível carregar os produtos.'),
       });
   }
 
-  // === Controle do Modal ===
+  // ====== Controle do Modal de Produto ======
   abrirModalNovo(): void {
-    this.modoEdicao.set(false);
-    this.produtoIdEditando = null;
-    this.produtoForm.set({
-      nome: '',
-      descricao: '',
-      preco: null,
-      categoriaId: null,
-      tempoPreparoMinutos: 5,
-      destinoPreparo: 'COZINHA' as DestinoPreparo,
-      disponivel: true,
-      quantidadeDisponivel: null,
-    });
-    this.isModalAberto.set(true);
+    this.produtoEditando.set(null);
+    this.isModalProdutoAberto.set(true);
   }
 
-  abrirModalEdicao(produto: any): void {
-    this.modoEdicao.set(true);
-    this.produtoIdEditando = produto.id;
-
-    // A LINHA QUE FALTAVA ESTÁ AQUI ABAIXO 👇
-    // Ela garante que o ID da categoria seja extraído como um Número puro
-    const idDaCategoria = produto.categoria?.id
-      ? Number(produto.categoria.id)
-      : produto.categoriaId
-        ? Number(produto.categoriaId)
-        : null;
-
-    this.produtoForm.set({
-      nome: produto.nome,
-      descricao: produto.descricao,
-      preco: produto.preco,
-      categoriaId: idDaCategoria,
-      tempoPreparoMinutos: produto.tempoPreparoMinutos ?? 0,
-      destinoPreparo: (produto.destinoPreparo || 'COZINHA') as DestinoPreparo,
-      disponivel: produto.disponivel,
-      quantidadeDisponivel: produto.quantidadeDisponivel,
-      versao: produto.versao,
-    });
-    this.isModalAberto.set(true);
+  abrirModalEdicao(produto: Produto): void {
+    this.produtoEditando.set(produto);
+    this.isModalProdutoAberto.set(true);
   }
 
-  fecharModal(): void {
-    this.isModalAberto.set(false);
+  fecharModalProduto(): void {
+    this.isModalProdutoAberto.set(false);
+    this.produtoEditando.set(null);
   }
 
-  selecionarDestinoPreparo(destino: DestinoPreparo): void {
-    this.produtoForm.update((atual) => ({
-      ...atual,
-      destinoPreparo: destino,
-      tempoPreparoMinutos:
-        destino === 'BALCAO' ? 0 : atual.tempoPreparoMinutos || 5,
-    }));
-  }
-
-  // === Operações de CRUD ===
-  salvarProduto(): void {
-    const form = this.produtoForm();
-    if (!form.nome || !form.preco || !form.categoriaId) {
+  // ====== CRUD de Produtos ======
+  salvarProduto(form: ProdutoFormPayload): void {
+    if (!form.nome.trim() || form.preco == null || form.preco <= 0 || !form.categoriaId) {
       this.notificationService.aviso('Campos Inválidos', 'Preencha o Nome, Preço e Categoria.');
       return;
     }
 
+    const editando = this.produtoEditando();
     this.isProcessando.set(true);
 
-    const requisicao$ = this.modoEdicao()
-      ? this.produtoService.atualizar(this.produtoIdEditando!, form)
+    const requisicao$ = editando
+      ? this.produtoService.atualizar(editando.id, form)
       : this.produtoService.criar(form);
 
     requisicao$
@@ -273,10 +161,10 @@ export class PainelProdutosComponent implements OnInit {
         next: () => {
           this.notificationService.sucesso(
             'Sucesso!',
-            `Produto ${this.modoEdicao() ? 'atualizado' : 'cadastrado'} com sucesso.`,
+            `Produto ${editando ? 'atualizado' : 'cadastrado'} com sucesso.`,
           );
           this.carregarProdutos();
-          this.fecharModal();
+          this.fecharModalProduto();
         },
         error: () => this.notificationService.erro('Erro', 'Falha ao salvar produto.'),
       });
@@ -306,16 +194,16 @@ export class PainelProdutosComponent implements OnInit {
   }
 
   alternarDisponibilidade(produto: Produto): void {
-    const formAtualizado = {
+    const formAtualizado: ProdutoFormPayload = {
       nome: produto.nome,
-      descricao: produto.descricao || '',
+      descricao: produto.descricao ?? '',
       preco: produto.preco,
-      categoriaId: produto.categoria?.id || produto.categoriaId || 1,
-      tempoPreparoMinutos: produto.tempoPreparoMinutos || 0,
-      destinoPreparo: produto.destinoPreparo || 'COZINHA',
-      quantidadeDisponivel: produto.quantidadeDisponivel,
+      categoriaId: extrairCategoriaId(produto) ?? 1,
+      tempoPreparoMinutos: produto.tempoPreparoMinutos ?? 0,
+      destinoPreparo: produto.destinoPreparo ?? 'COZINHA',
+      quantidadeDisponivel: produto.quantidadeDisponivel ?? null,
       disponivel: !produto.disponivel,
-      versao: produto.versao || 0,
+      versao: produto.versao ?? 0,
     };
 
     this.produtoService
@@ -323,7 +211,6 @@ export class PainelProdutosComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          // Agora ele te avisa que salvou no banco!
           this.notificationService.sucesso(
             'Estoque Atualizado',
             `O produto "${produto.nome}" agora está ${formAtualizado.disponivel ? 'Disponível' : 'Pausado'}.`,
@@ -332,9 +219,71 @@ export class PainelProdutosComponent implements OnInit {
         },
         error: () => {
           this.notificationService.erro('Erro', 'Não foi possível alterar a disponibilidade.');
-          // Se der erro, recarrega a lista para forçar o botão a voltar pro estado real do banco
           this.carregarProdutos();
         },
       });
+  }
+
+  // ====== CRUD de Categorias ======
+  salvarCategoria(evento: EventoSalvarCategoria): void {
+    const nome = evento.nome.trim();
+    if (!nome) {
+      this.notificationService.aviso('Atenção', 'O nome da categoria não pode ser vazio.');
+      return;
+    }
+
+    this.isProcessandoCategoria.set(true);
+    const requisicao$ = evento.id
+      ? this.categoriaService.atualizar(evento.id, { nome })
+      : this.categoriaService.criar({ nome });
+
+    requisicao$
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isProcessandoCategoria.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.notificationService.sucesso('Sucesso', 'Categoria salva com sucesso!');
+          this.carregarCategorias();
+          this.carregarProdutos();
+          this.resetCategoriaTrigger.update((n) => n + 1);
+        },
+        error: () => this.notificationService.erro('Erro', 'Falha ao salvar a categoria.'),
+      });
+  }
+
+  excluirCategoria(cat: CategoriaItem): void {
+    this.modalService.abrir({
+      titulo: 'Excluir Categoria?',
+      mensagem: `Tem certeza que deseja excluir "${cat.nome}"?`,
+      tipo: 'perigo',
+      textoConfirmar: 'Sim, excluir',
+      textoCancelar: 'Cancelar',
+      onConfirm: () => {
+        this.categoriaService
+          .excluir(cat.id)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
+            next: () => {
+              this.notificationService.sucesso('Excluída', 'Categoria removida com sucesso.');
+              this.carregarCategorias();
+            },
+            error: () =>
+              this.notificationService.erro(
+                'Ação Negada',
+                'Não é possível excluir uma categoria que possui produtos.',
+              ),
+          });
+      },
+    });
+  }
+
+  private normalizar(texto: string): string {
+    return (texto ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
   }
 }

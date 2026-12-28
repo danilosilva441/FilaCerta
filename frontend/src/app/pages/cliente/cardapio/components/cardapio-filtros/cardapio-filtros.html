@@ -1,0 +1,42 @@
+<!-- Busca -->
+<div class="relative mt-3 mb-3 px-4 max-w-2xl mx-auto">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+    stroke-linecap="round" stroke-linejoin="round"
+    class="absolute left-7 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" aria-hidden="true">
+    <circle cx="11" cy="11" r="8"></circle>
+    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+  </svg>
+
+  <input type="search" [ngModel]="termoBusca()" (ngModelChange)="termoBuscaChange.emit($event)" name="busca"
+    placeholder="Buscar lanche..." aria-label="Buscar produto" autocomplete="off" enterkeyhint="search"
+    class="busca-input w-full min-h-[48px] pl-11 pr-12 bg-white rounded-xl ring-1 ring-gray-200 shadow-sm text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all" />
+
+  @if (termoBusca()) {
+  <button type="button" (click)="termoBuscaChange.emit('')" aria-label="Limpar busca"
+    class="absolute right-5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 active:scale-90 transition-all touch-manipulation">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+      stroke-linecap="round" class="w-4 h-4" aria-hidden="true">
+      <line x1="18" y1="6" x2="6" y2="18"></line>
+      <line x1="6" y1="6" x2="18" y2="18"></line>
+    </svg>
+  </button>
+  }
+</div>
+
+<!-- Categorias -->
+<nav class="cardapio-categorias bg-white shadow-sm mb-4 sticky z-10" aria-label="Filtrar por categoria">
+  <div
+    class="cardapio-categorias-scroll no-scrollbar flex gap-2 sm:gap-3 px-4 py-3 overflow-x-auto snap-x snap-mandatory overscroll-x-contain max-w-2xl mx-auto">
+    @for (cat of categorias(); track cat.id ?? 'todos') {
+    <button type="button" (click)="categoriaChange.emit(cat.id)" [attr.aria-pressed]="categoriaSelecionada() === cat.id"
+      class="px-4 py-2.5 rounded-full whitespace-nowrap text-xs sm:text-sm font-semibold transition-all duration-150 border touch-manipulation select-none snap-start min-h-[44px] flex items-center active:scale-95"
+      [class]="
+              categoriaSelecionada() === cat.id
+                ? 'bg-primary-600 text-white border-primary-600 shadow-sm shadow-primary-600/25'
+                : 'bg-white text-gray-600 border-gray-200 active:bg-gray-50'
+            ">
+      {{ cat.nome | titlecase }}
+    </button>
+    }
+  </div>
+</nav>

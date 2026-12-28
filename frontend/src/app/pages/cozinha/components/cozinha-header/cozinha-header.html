@@ -1,0 +1,128 @@
+<div
+  class="cozinha-top-container sticky top-0 md:top-[64px] z-30 bg-[var(--fc-bg)]/90 backdrop-blur-md border-b border-black/[0.06] px-4 pb-3">
+  <!-- Header Branco Glass -->
+  <header class="fc-glass p-3 rounded-2xl mb-3">
+    <div class="w-full flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div
+          class="w-10 h-10 rounded-xl bg-red-50 border border-red-200/70 text-red-600 flex items-center justify-center flex-shrink-0"
+          aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
+            <path
+              d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6z">
+            </path>
+            <path d="M6 17h12"></path>
+          </svg>
+        </div>
+
+        <div class="min-w-0 flex items-center gap-2 flex-wrap">
+          <h1 class="text-xl font-black tracking-tight truncate text-gray-900">Cozinha</h1>
+          <app-status-conexao (atualizar)="atualizarFila.emit()" />
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <!-- Som -->
+        <button type="button" (click)="alternarSom.emit()" [attr.aria-pressed]="somAtivado()" [attr.aria-label]="
+                somAtivado() ? 'Desativar som de novos pedidos' : 'Ativar som de novos pedidos'
+              "
+          class="w-11 h-11 rounded-xl flex items-center justify-center transition-all active:scale-95 touch-manipulation select-none"
+          [class]="
+                somAtivado()
+                  ? 'fc-pill-active'
+                  : 'bg-gray-100 text-gray-500 border border-black/[0.06] hover:bg-gray-200/70'
+              ">
+          @if (somAtivado()) {
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            class="w-5 h-5" aria-hidden="true">
+            <path d="M11 5 6 9H2v6h4l5 4V5z"></path>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          } @else {
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            class="w-5 h-5" aria-hidden="true">
+            <path d="M11 5 6 9H2v6h4l5 4V5z"></path>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          }
+        </button>
+
+        <!-- QR Code -->
+        <button type="button" (click)="abrirQrCode.emit()" aria-label="Abrir QR Code do cardápio"
+          class="w-11 h-11 rounded-xl flex items-center justify-center transition-all active:scale-95 touch-manipulation select-none bg-gray-100 text-gray-700 border border-black/[0.06] hover:bg-red-50 hover:text-red-600">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            class="w-5 h-5" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+            <line x1="14" y1="14" x2="14" y2="17"></line>
+            <line x1="14" y1="21" x2="21" y2="21"></line>
+            <line x1="17" y1="14" x2="21" y2="14"></line>
+            <line x1="21" y1="17" x2="21" y2="21"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Abas em pílula -->
+  <nav
+    class="flex items-center bg-white/80 backdrop-blur-md p-1.5 rounded-2xl border border-black/[0.07] shadow-sm gap-1"
+    role="tablist" aria-label="Status dos pedidos">
+    <button type="button" role="tab" (click)="abaChange.emit('RECEBIDOS')"
+      [attr.aria-selected]="abaAtiva() === 'RECEBIDOS'"
+      class="flex-1 min-h-[44px] py-2 flex items-center justify-center gap-2 text-sm font-bold rounded-[12px] transition-all touch-manipulation select-none active:scale-[0.97]"
+      [class]="
+            abaAtiva() === 'RECEBIDOS'
+              ? 'fc-pill-active'
+              : 'text-gray-500 hover:text-gray-800 border border-transparent'
+          ">
+      Novos
+      <span class="text-[11px] px-2 py-0.5 rounded-full font-black min-w-[22px] text-center tabular-nums" [class]="
+              abaAtiva() === 'RECEBIDOS'
+                ? 'bg-red-600 text-white'
+                : 'bg-gray-200/80 text-gray-600'
+            ">
+        {{ qtdRecebidos() }}
+      </span>
+    </button>
+
+    <button type="button" role="tab" (click)="abaChange.emit('PREPARANDO')"
+      [attr.aria-selected]="abaAtiva() === 'PREPARANDO'"
+      class="flex-1 min-h-[44px] py-2 flex items-center justify-center gap-2 text-sm font-bold rounded-[12px] transition-all touch-manipulation select-none active:scale-[0.97]"
+      [class]="
+            abaAtiva() === 'PREPARANDO'
+              ? 'fc-pill-active'
+              : 'text-gray-500 hover:text-gray-800 border border-transparent'
+          ">
+      Na Chapa
+      <span class="text-[11px] px-2 py-0.5 rounded-full font-black min-w-[22px] text-center tabular-nums" [class]="
+              abaAtiva() === 'PREPARANDO'
+                ? 'bg-red-600 text-white'
+                : 'bg-gray-200/80 text-gray-600'
+            ">
+        {{ qtdEmPreparo() }}
+      </span>
+    </button>
+
+    <button type="button" role="tab" (click)="abaChange.emit('PRONTOS')" [attr.aria-selected]="abaAtiva() === 'PRONTOS'"
+      class="flex-1 min-h-[44px] py-2 flex items-center justify-center gap-2 text-sm font-bold rounded-[12px] transition-all touch-manipulation select-none active:scale-[0.97]"
+      [class]="
+            abaAtiva() === 'PRONTOS'
+              ? 'fc-pill-active'
+              : 'text-gray-500 hover:text-gray-800 border border-transparent'
+          ">
+      Prontos
+      <span class="text-[11px] px-2 py-0.5 rounded-full font-black min-w-[22px] text-center tabular-nums" [class]="
+              abaAtiva() === 'PRONTOS'
+                ? 'bg-red-600 text-white'
+                : 'bg-gray-200/80 text-gray-600'
+            ">
+        {{ qtdProntos() }}
+      </span>
+    </button>
+  </nav>
+</div>

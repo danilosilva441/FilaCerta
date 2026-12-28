@@ -50,7 +50,7 @@ export const routes: Routes = [
       {
         path: 'painel',
         loadComponent: () =>
-          import('./pages/cozinha/painel/fila-cozinha').then((m) => m.FilaCozinhaComponent),
+          import('./pages/cozinha/fila-cozinha').then((m) => m.FilaCozinhaComponent),
       },
     ],
   },

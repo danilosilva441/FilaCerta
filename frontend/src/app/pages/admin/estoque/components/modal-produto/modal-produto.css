@@ -1,0 +1,17 @@
+.estoque-modal-backdrop {
+  padding-top: max(1rem, env(safe-area-inset-top, 0px));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+}
+
+.estoque-modal {
+  max-height: 92dvh;
+  animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.estoque-modal-footer {
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+}
+
+.input-mobile-safe {
+  font-size: 16px;
+}

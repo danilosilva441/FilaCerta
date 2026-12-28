@@ -1,0 +1,82 @@
+<header
+  class="fc-glass p-4 sm:p-5 rounded-2xl mb-5 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
+>
+  <div class="flex items-center gap-3.5 min-w-0">
+    <div
+      class="w-11 h-11 rounded-xl bg-red-50 border border-red-200/70 text-red-600 flex items-center justify-center flex-shrink-0"
+      aria-hidden="true"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="w-5 h-5"
+      >
+        <path
+          d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
+        ></path>
+        <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+        <line x1="12" y1="22.08" x2="12" y2="12"></line>
+      </svg>
+    </div>
+
+    <div class="min-w-0">
+      <h1 class="text-xl sm:text-2xl font-black tracking-tight text-gray-900">
+        Estoque e Cardápio
+      </h1>
+      <p class="text-gray-500 text-sm">Gerencie os produtos e categorias da loja</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 gap-2 w-full sm:flex sm:items-center sm:gap-2.5 sm:w-auto">
+    <button
+      type="button"
+      (click)="abrirCategorias.emit()"
+      class="inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95 touch-manipulation select-none min-h-[46px] bg-white text-gray-700 border border-black/[0.08] hover:bg-red-50 hover:text-red-600 hover:border-red-200"
+    >
+      <!-- Ícone de tags (mais semântico para "categorias") -->
+      <svg
+        class="w-4 h-4 flex-shrink-0"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path
+          d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"
+        ></path>
+        <line x1="7" y1="7" x2="7.01" y2="7"></line>
+      </svg>
+      <span class="truncate">Categorias</span>
+    </button>
+
+    <button
+      type="button"
+      (click)="novoProduto.emit()"
+      class="inline-flex items-center justify-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl font-bold text-sm shadow-md shadow-red-600/20 transition-all active:scale-95 touch-manipulation select-none min-h-[46px] bg-red-600 text-white hover:bg-red-700"
+    >
+      <svg
+        class="w-4 h-4 flex-shrink-0"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+      <span class="truncate">Novo Produto</span>
+    </button>
+  </div>
+</header>

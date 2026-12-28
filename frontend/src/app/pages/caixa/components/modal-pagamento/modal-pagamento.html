@@ -1,23 +1,33 @@
 <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto"
   role="dialog" aria-modal="true" aria-labelledby="titulo-pagamento">
-  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
-    <!-- Header -->
-    <div class="bg-gray-900 text-white px-5 py-4 flex items-center justify-between">
-      <div>
-        <h3 id="titulo-pagamento" class="text-lg font-bold">Registrar Pagamento</h3>
-        <p class="text-xs text-gray-300">
+
+  <div class="fc-glass rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+
+    <!-- ===== Header ===== -->
+    <div class="px-5 py-4 flex items-center justify-between relative overflow-hidden border-b border-black/[0.06]">
+      <!-- Blob decorativo -->
+      <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-red-100/60 blur-2xl pointer-events-none"
+        aria-hidden="true"></div>
+
+      <div class="relative">
+        <h3 id="titulo-pagamento" class="text-lg font-black text-gray-900">Registrar Pagamento</h3>
+        <p class="text-xs text-gray-500">
           Pedido #{{ pedido().numero }} • {{ pedido().nomeCliente }}
         </p>
       </div>
-      <button type="button" (click)="fechar.emit()" class="text-gray-400 hover:text-white text-xl font-bold px-2"
+
+      <button type="button" (click)="fechar.emit()"
+        class="text-gray-400 hover:text-red-600 text-xl font-bold px-2 transition-colors relative"
         aria-label="Fechar modal">
         &times;
       </button>
     </div>
 
-    <!-- Corpo -->
-    <div class="p-5 space-y-4">
-      <div class="bg-gray-50 rounded-xl p-3 border border-gray-200 space-y-1 text-sm">
+    <!-- ===== Corpo ===== -->
+    <div class="p-5 space-y-4 bg-gray-50/70">
+
+      <!-- Resumo do pedido -->
+      <div class="bg-white rounded-xl p-3 border border-black/[0.06] space-y-1 text-sm">
         <div class="flex justify-between text-gray-600">
           <span>Total do pedido</span>
           <span class="font-semibold tabular-nums">
@@ -30,70 +40,78 @@
             R$ {{ pedido().valorPago | number: '1.2-2' }}
           </span>
         </div>
-        <div class="flex justify-between text-amber-700 font-bold pt-1 border-t border-gray-200">
+        <div class="flex justify-between text-amber-700 font-bold pt-1 border-t border-black/[0.08]">
           <span>Saldo pendente</span>
           <span class="tabular-nums">R$ {{ pedido().valorPendente | number: '1.2-2' }}</span>
         </div>
       </div>
 
+      <!-- Forma de pagamento -->
       <div>
-        <label class="block text-xs font-bold uppercase text-gray-600 mb-2">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-2">
           Forma de Pagamento
         </label>
         <div class="grid grid-cols-3 gap-2">
           <button type="button" (click)="selecionarForma('PIX')"
-            class="py-2.5 rounded-lg text-sm font-bold border transition-all" [ngClass]="
-                  formaPagamento() === 'PIX'
-                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                ">
+            class="py-2.5 rounded-xl text-sm font-bold border transition-all active:scale-95 touch-manipulation"
+            [ngClass]="
+              formaPagamento() === 'PIX'
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-600/20'
+                : 'bg-white text-gray-700 border-black/[0.08] hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200/70'
+            ">
             PIX
           </button>
+
           <button type="button" (click)="selecionarForma('CARTAO')"
-            class="py-2.5 rounded-lg text-sm font-bold border transition-all" [ngClass]="
-                  formaPagamento() === 'CARTAO'
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                ">
+            class="py-2.5 rounded-xl text-sm font-bold border transition-all active:scale-95 touch-manipulation"
+            [ngClass]="
+              formaPagamento() === 'CARTAO'
+                ? 'bg-sky-600 text-white border-sky-600 shadow-md shadow-sky-600/20'
+                : 'bg-white text-gray-700 border-black/[0.08] hover:bg-sky-50 hover:text-sky-700 hover:border-sky-200/70'
+            ">
             Cartão
           </button>
+
           <button type="button" (click)="selecionarForma('DINHEIRO')"
-            class="py-2.5 rounded-lg text-sm font-bold border transition-all" [ngClass]="
-                  formaPagamento() === 'DINHEIRO'
-                    ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
-                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                ">
+            class="py-2.5 rounded-xl text-sm font-bold border transition-all active:scale-95 touch-manipulation"
+            [ngClass]="
+              formaPagamento() === 'DINHEIRO'
+                ? 'bg-amber-600 text-white border-amber-600 shadow-md shadow-amber-600/20'
+                : 'bg-white text-gray-700 border-black/[0.08] hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200/70'
+            ">
             Dinheiro
           </button>
         </div>
       </div>
 
+      <!-- Valor a lançar -->
       <div>
-        <label for="valor-pagamento-modal" class="block text-xs font-bold uppercase text-gray-600 mb-1">
+        <label for="valor-pagamento-modal"
+          class="block text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-1">
           Valor a lançar no caixa
         </label>
         <div
-          class="flex items-center border border-gray-300 rounded-xl px-3 py-2 focus-within:ring-2 focus-within:ring-emerald-500">
-          <span class="text-gray-500 font-bold mr-2">R$</span>
+          class="flex items-center bg-white border border-black/[0.08] rounded-xl px-3 py-2.5 focus-within:ring-2 focus-within:ring-red-500 focus-within:border-red-300 transition-all">
+          <span class="text-red-600/70 font-bold mr-2">R$</span>
           <input id="valor-pagamento-modal" type="number" inputmode="decimal" step="0.01" min="0.01"
             [max]="pedido().valorPendente" [ngModel]="valor()" (ngModelChange)="valor.set($event)"
-            class="w-full text-lg font-bold text-gray-900 outline-none bg-transparent" />
+            class="w-full text-lg font-black text-gray-900 outline-none bg-transparent tabular-nums" />
         </div>
         <p class="text-xs text-gray-500 mt-1">
           Preenchido com o saldo restante. Altere apenas se o cliente for dividir o pagamento.
         </p>
       </div>
 
-      <!-- Auxiliar de troco (somente em Dinheiro) -->
+      <!-- ===== Auxiliar de troco (somente em Dinheiro) ===== -->
       @if (formaPagamento() === 'DINHEIRO') {
-      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-2.5">
+      <div class="bg-amber-50 border border-amber-200/70 rounded-xl p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <label for="valor-entregue-dinheiro" class="text-xs font-bold uppercase text-amber-900">
+          <label for="valor-entregue-dinheiro" class="text-[11px] font-bold uppercase tracking-wider text-amber-900">
             Calculadora de Troco
           </label>
           @if (valorEntregue() !== null) {
           <button type="button" (click)="valorEntregue.set(null)"
-            class="text-[11px] font-bold text-amber-700 hover:underline">
+            class="text-[11px] font-bold text-amber-700 hover:text-amber-900 hover:underline">
             Limpar
           </button>
           }
@@ -105,13 +123,14 @@
             class="py-1.5 rounded-lg text-xs font-bold border border-amber-300 bg-white text-amber-900 hover:bg-amber-100 active:scale-95 transition-all">
             Exato
           </button>
+
           @for (cedula of cedulas; track cedula) {
           <button type="button" (click)="valorEntregue.set(cedula)"
             class="py-1.5 rounded-lg text-xs font-bold border transition-all active:scale-95" [ngClass]="
-                      valorEntregue() === cedula
-                        ? 'bg-amber-600 text-white border-amber-600'
-                        : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100'
-                    ">
+              valorEntregue() === cedula
+                ? 'bg-amber-600 text-white border-amber-600 shadow-sm shadow-amber-600/20'
+                : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100'
+            ">
             R$ {{ cedula }}
           </button>
           }
@@ -119,7 +138,7 @@
 
         <!-- Valor entregue manual -->
         <div
-          class="flex items-center bg-white border border-amber-300 rounded-lg px-3 py-1.5 focus-within:ring-2 focus-within:ring-amber-500">
+          class="flex items-center bg-white border border-amber-300 rounded-lg px-3 py-1.5 focus-within:ring-2 focus-within:ring-amber-500 transition-all">
           <span class="text-xs font-bold text-amber-800 mr-2 whitespace-nowrap">
             Cliente deu R$
           </span>
@@ -131,10 +150,10 @@
 
         @if (troco(); as t) {
         <div class="flex items-center justify-between px-3 py-2 rounded-lg text-sm font-black" [ngClass]="
-                    t.valor >= 0
-                      ? 'bg-emerald-100 text-emerald-900'
-                      : 'bg-red-100 text-red-800'
-                  ">
+            t.valor >= 0
+              ? 'bg-emerald-100 text-emerald-900'
+              : 'bg-red-100 text-red-800'
+          ">
           <span>{{ t.valor >= 0 ? 'Troco a devolver' : 'Falta completar' }}</span>
           <span class="text-base tabular-nums">
             R$ {{ t.valor >= 0 ? (t.valor | number: '1.2-2') : (-t.valor | number: '1.2-2') }}
@@ -145,14 +164,15 @@
       }
     </div>
 
-    <!-- Rodapé -->
-    <div class="px-5 py-3 bg-gray-50 border-t border-gray-200 flex gap-2">
+    <!-- ===== Rodapé ===== -->
+    <div class="px-5 py-3 bg-white/70 border-t border-black/[0.06] flex gap-2">
       <button type="button" (click)="fechar.emit()" [disabled]="isProcessando()"
-        class="flex-1 py-2.5 rounded-xl border border-gray-300 text-gray-700 font-bold text-sm hover:bg-gray-100">
+        class="flex-1 py-2.5 rounded-xl border border-black/[0.08] bg-white text-gray-700 font-bold text-sm hover:bg-red-50 hover:text-red-600 hover:border-red-200/70 disabled:opacity-50 transition-all active:scale-95 touch-manipulation">
         Cancelar
       </button>
+
       <button type="button" (click)="aoConfirmar()" [disabled]="isProcessando()"
-        class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 disabled:opacity-50">
+        class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 disabled:opacity-50 active:scale-95 transition-all shadow-md shadow-emerald-600/20 touch-manipulation">
         {{ isProcessando() ? 'Salvando...' : 'Confirmar' }}
       </button>
     </div>

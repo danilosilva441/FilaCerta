@@ -1,65 +1,86 @@
-import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
-import { UsuarioService } from '../../../core/services/usuario.service';
+import { Location } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
+
 import { NotificationService } from '../../../core/services/notification.service';
+import { UsuarioService } from '../../../core/services/usuario.service';
+import { UsuarioFormComponent } from './components/usuario-form/usuario-form';
+import { CriarUsuarioPayload } from './usuarios.types';
 
 @Component({
   selector: 'app-usuarios',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  imports: [UsuarioFormComponent],
   templateUrl: './usuarios.component.html',
   styleUrls: ['./usuarios.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UsuariosComponent {
-  private readonly fb = inject(FormBuilder);
   private readonly usuarioService = inject(UsuarioService);
   private readonly notificationService = inject(NotificationService);
+  private readonly location = inject(Location);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
-  /** Controla visibilidade da senha (olhinho) */
-  moreturn = signal<boolean>(false);
+  private readonly formComponent = viewChild(UsuarioFormComponent);
 
-  usuarioForm: FormGroup = this.fb.group({
-    username: ['', [Validators.required, Validators.minLength(4)]],
-    password: ['', [Validators.required, Validators.minLength(6)]],
-    role: ['DONO', [Validators.required]],
-  });
-  mostrarSenha: any = signal(false);
-  location: any;
-  router: any;
-
-  toggleSenha(): void {
-    this.mostrarSenha.update((v: any) => !v);
-  }
+  readonly isProcessando = signal(false);
 
   voltar(): void {
-    if (window.history.length > 1) {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
       this.location.back();
     } else {
-      this.router.navigate(['/caixa/painel']);
+      void this.router.navigate(['/caixa/painel']);
     }
   }
 
-  salvarUsuario(): void {
-    if (this.usuarioForm.invalid) {
-      this.usuarioForm.markAllAsTouched();
-      return;
-    }
+  salvarUsuario(payload: CriarUsuarioPayload): void {
+    if (this.isProcessando()) return;
 
-    this.usuarioService.criarUsuario(this.usuarioForm.value).subscribe({
-      next: () => {
-        this.notificationService.sucesso('Usuário criado', 'O novo acesso foi criado com sucesso.');
-        this.usuarioForm.reset({ role: 'DONO' });
-      },
-      error: (err) => {
-        console.error(err);
-        const mensagem =
-          err.error?.mensagem ||
-          err.error?.message ||
-          'Erro ao criar usuário. Verifique as permissões.';
-        this.notificationService.erro('Erro', mensagem);
-      },
-    });
+    this.isProcessando.set(true);
+
+    this.usuarioService
+      .criarUsuario(payload)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isProcessando.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.notificationService.sucesso(
+            'Usuário criado',
+            'O novo acesso foi criado com sucesso.',
+          );
+          this.formComponent()?.resetar();
+        },
+        error: (err: unknown) => {
+          this.notificationService.erro('Erro', this.extrairMensagemErro(err));
+        },
+      });
+  }
+
+  private extrairMensagemErro(err: unknown): string {
+    const padrao = 'Erro ao criar usuário. Verifique as permissões.';
+    const payload = (err as { error?: unknown })?.error;
+    if (!payload) return padrao;
+
+    try {
+      const parsed = (typeof payload === 'string' ? JSON.parse(payload) : payload) as {
+        mensagem?: string;
+        message?: string;
+      };
+      return parsed?.mensagem || parsed?.message || padrao;
+    } catch {
+      return padrao;
+    }
   }
 }

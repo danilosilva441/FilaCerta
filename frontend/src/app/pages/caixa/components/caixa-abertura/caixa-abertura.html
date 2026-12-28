@@ -1,7 +1,12 @@
 <div class="flex items-center justify-center min-h-[75vh]">
-  <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-lg border border-gray-200 max-w-md w-full text-center">
+  <div class="fc-glass p-6 sm:p-8 rounded-2xl max-w-md w-full text-center relative overflow-hidden">
+    <!-- Blob decorativo -->
+    <div class="absolute -right-10 -top-10 w-32 h-32 rounded-full bg-red-100/60 blur-3xl pointer-events-none"
+      aria-hidden="true"></div>
+
+    <!-- Ícone -->
     <div
-      class="w-16 h-16 sm:w-20 sm:h-20 bg-primary-50 text-primary-600 rounded-full flex items-center justify-center mx-auto mb-4"
+      class="w-16 h-16 sm:w-20 sm:h-20 bg-red-50 border border-red-200/70 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4 relative"
       aria-hidden="true">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 sm:w-10 sm:h-10">
@@ -11,29 +16,33 @@
       </svg>
     </div>
 
-    <h2 class="text-2xl font-black text-gray-800 mb-2">Caixa Fechado</h2>
-    <p class="text-gray-500 mb-6 text-sm sm:text-base">
+    <h2 class="text-2xl font-black text-gray-900 mb-2 relative">Caixa Fechado</h2>
+    <p class="text-gray-500 mb-6 text-sm sm:text-base relative">
       Informe o valor inicial de troco para iniciar as operações.
     </p>
 
-    <div class="text-left mb-6">
+    <!-- Input de valor -->
+    <div class="text-left mb-6 relative">
       <label for="valor-abertura" class="block text-sm font-bold text-gray-700 mb-2">
         Valor Inicial (Troco)
       </label>
       <div class="relative">
-        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-bold pointer-events-none">
+        <span
+          class="absolute left-4 top-1/2 -translate-y-1/2 text-red-600/70 font-bold pointer-events-none select-none">
           R$
         </span>
         <input id="valor-abertura" type="number" inputmode="decimal" [ngModel]="valorAbertura()"
           (ngModelChange)="valorAbertura.set($event)" min="0" step="1" placeholder="50,00"
-          class="w-full pl-12 pr-4 py-3.5 bg-gray-50 border border-gray-300 rounded-xl font-bold text-base sm:text-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none" />
+          class="w-full pl-12 pr-4 py-3.5 bg-white border border-black/[0.08] rounded-xl font-bold text-base sm:text-xl text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-red-500 focus:border-red-300 transition-all outline-none" />
       </div>
     </div>
 
+    <!-- Botão primário -->
     <button type="button" (click)="aoAbrir()" [disabled]="isProcessando()"
-      class="w-full py-4 bg-primary-600 text-white rounded-xl font-bold text-lg hover:bg-primary-700 active:scale-95 transition-all disabled:opacity-50 flex justify-center items-center gap-2 touch-manipulation shadow-md shadow-primary-600/25">
+      class="w-full py-4 bg-red-600 text-white rounded-xl font-bold text-lg hover:bg-red-700 active:scale-95 transition-all disabled:opacity-50 flex justify-center items-center gap-2 touch-manipulation shadow-md shadow-red-600/25 relative">
       @if (isProcessando()) {
-      <svg class="w-5 h-5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+      <svg class="w-5 h-5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+        aria-hidden="true">
         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.4 0 0 5.4 0 12h4z"></path>
       </svg>
@@ -47,8 +56,10 @@
       ABRIR CAIXA
       }
     </button>
+
+    <!-- Botão secundário -->
     <button type="button" (click)="verHistorico.emit()"
-      class="w-full mt-3 py-3 text-gray-600 font-bold text-sm rounded-xl border border-gray-200 hover:bg-gray-50 active:scale-95 transition-all touch-manipulation">
+      class="w-full mt-3 py-3 text-gray-600 font-bold text-sm rounded-xl border border-black/[0.08] bg-white hover:bg-red-50 hover:text-red-600 hover:border-red-200/70 active:scale-95 transition-all touch-manipulation relative">
       Ver histórico de caixas fechados
     </button>
   </div>

@@ -1,3 +1,13 @@
 .caixa-page {
-  padding-top: max(1.5rem, env(safe-area-inset-top, 0px));
+  background-color: var(--fc-bg);
+  @apply min-h-dvh font-sans antialiased;
+
+  padding-top: max(1rem, env(safe-area-inset-top, 0px));
+  padding-bottom: var(--fc-nav-mobile-space);
+}
+
+@media (min-width: 768px) {
+  .caixa-page {
+    padding-bottom: 2rem;
+  }
 }

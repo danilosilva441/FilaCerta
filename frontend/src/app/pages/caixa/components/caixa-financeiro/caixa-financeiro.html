@@ -1,8 +1,8 @@
 @if (!resumo(); as _semResumo) {
 <div class="flex items-center justify-center min-h-[45vh]">
   <div class="flex flex-col items-center gap-3 text-gray-500">
-    <svg class="w-6 h-6 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-      stroke-linecap="round">
+    <svg class="w-6 h-6 animate-spin text-red-600" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
       <path d="M21 12a9 9 0 1 1-6.22-8.56"></path>
     </svg>
     <span class="font-bold text-base">Carregando cofre...</span>
@@ -11,28 +11,28 @@
 } @else {
 @let r = resumo()!;
 
-<!-- Controle de visibilidade -->
+<!-- ===== Controle de visibilidade ===== -->
 <div class="flex items-center justify-between gap-3 mb-4">
-  <h2 class="text-lg sm:text-xl font-black text-gray-800">Financeiro</h2>
+  <h2 class="text-lg sm:text-xl font-black text-gray-900">Financeiro</h2>
 
   <button type="button" (click)="toggleVisibilidadeValores()" [attr.aria-pressed]="!valoresVisiveis()"
     [attr.aria-label]="valoresVisiveis() ? 'Ocultar valores' : 'Mostrar valores'"
-    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-bold shadow-sm transition-all active:scale-95 touch-manipulation select-none min-h-[48px] ring-1"
+    class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-all active:scale-95 touch-manipulation select-none min-h-[48px]"
     [class]="
-            valoresVisiveis()
-              ? 'bg-white text-gray-700 ring-gray-200 hover:bg-gray-50'
-              : 'bg-primary-600 text-white ring-primary-600 hover:bg-primary-700'
-          ">
+      valoresVisiveis()
+        ? 'bg-white text-gray-700 border border-black/[0.08] hover:bg-red-50 hover:text-red-600'
+        : 'fc-pill-active'
+    ">
     @if (valoresVisiveis()) {
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-      stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
+      stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true">
       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
       <circle cx="12" cy="12" r="3"></circle>
     </svg>
     <span class="hidden sm:inline">Ocultar valores</span>
     } @else {
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-      stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4">
+      stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true">
       <path
         d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24">
       </path>
@@ -43,66 +43,75 @@
   </button>
 </div>
 
-<!-- Resumo de pedidos -->
+<!-- ===== Resumo de pedidos ===== -->
 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 mb-5">
-  <div class="bg-gray-900 text-white rounded-xl p-4 shadow-md flex flex-col justify-center min-h-[100px]">
-    <p class="font-bold text-[11px] sm:text-xs uppercase tracking-wider text-gray-400 mb-1">
+  <!-- Pedidos recebidos (destaque) -->
+  <div class="fc-glass p-4 rounded-2xl relative overflow-hidden flex flex-col justify-center min-h-[100px]">
+    <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-red-100/60 blur-2xl pointer-events-none"
+      aria-hidden="true"></div>
+    <p class="font-bold text-[11px] sm:text-xs uppercase tracking-wider text-red-600/80 mb-1 relative">
       Pedidos Recebidos
     </p>
-    <p class="text-3xl sm:text-4xl font-black tabular-nums leading-none">
+    <p class="text-3xl sm:text-4xl font-black tabular-nums leading-none text-gray-900 relative">
       {{ r.totalPedidos }}
     </p>
   </div>
 
   <div class="grid grid-cols-2 gap-3 sm:gap-4">
+    <!-- Concluídos -->
     <div
-      class="bg-success-light border border-success/30 rounded-xl p-3 sm:p-4 shadow-sm flex flex-col justify-center min-h-[80px]">
-      <p class="font-bold text-[11px] sm:text-xs uppercase tracking-wider text-success mb-1">
+      class="fc-glass p-3 sm:p-4 rounded-2xl border-l-4 border-emerald-500 flex flex-col justify-center min-h-[80px]">
+      <p class="font-bold text-[11px] sm:text-xs uppercase tracking-wider text-emerald-700 mb-1">
         Concluídos
       </p>
-      <p class="text-2xl sm:text-3xl font-black tabular-nums leading-none text-green-900">
+      <p class="text-2xl sm:text-3xl font-black tabular-nums leading-none text-gray-900">
         {{ r.totalConcluidos }}
       </p>
     </div>
 
-    <div
-      class="bg-danger-light border border-danger/30 rounded-xl p-3 sm:p-4 shadow-sm flex flex-col justify-center min-h-[80px]">
-      <p class="font-bold text-[11px] sm:text-xs uppercase tracking-wider text-danger mb-1">
+    <!-- Cancelados -->
+    <div class="fc-glass p-3 sm:p-4 rounded-2xl border-l-4 border-red-500 flex flex-col justify-center min-h-[80px]">
+      <p class="font-bold text-[11px] sm:text-xs uppercase tracking-wider text-red-700 mb-1">
         Cancelados
       </p>
-      <p class="text-2xl sm:text-3xl font-black tabular-nums leading-none text-red-900">
+      <p class="text-2xl sm:text-3xl font-black tabular-nums leading-none text-gray-900">
         {{ r.totalCancelados }}
       </p>
     </div>
   </div>
 </div>
 
-<!-- Faturamento + Métodos + Gaveta -->
+<!-- ===== Faturamento + Métodos + Gaveta ===== -->
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+
+  <!-- Faturamento Total (destaque principal) -->
   <div
-    class="md:col-span-2 lg:col-span-3 bg-gradient-to-r from-primary-700 to-primary-900 rounded-2xl p-4 sm:p-5 text-white shadow-lg shadow-primary-900/20 flex items-center justify-between gap-3">
-    <div class="min-w-0">
-      <p class="text-primary-200 font-bold uppercase tracking-wider text-[11px] sm:text-xs mb-1">
+    class="md:col-span-2 lg:col-span-3 fc-glass p-4 sm:p-5 rounded-2xl relative overflow-hidden flex items-center justify-between gap-3">
+    <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-red-100/70 blur-3xl pointer-events-none"
+      aria-hidden="true"></div>
+    <div class="min-w-0 relative">
+      <p class="text-red-600/80 font-bold uppercase tracking-wider text-[11px] sm:text-xs mb-1">
         Faturamento Total do Dia
       </p>
-      <h2 class="text-2xl sm:text-3xl lg:text-4xl font-black tabular-nums leading-none">
+      <h2 class="text-2xl sm:text-3xl lg:text-4xl font-black tabular-nums leading-none text-gray-900">
         {{ valoresVisiveis() ? 'R$ ' + (r.faturamentoTotal | number: '1.2-2') : 'R$ ••••••' }}
       </h2>
     </div>
 
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-      stroke-linecap="round" stroke-linejoin="round" class="w-12 h-12 sm:w-14 sm:h-14 opacity-20 flex-shrink-0"
-      aria-hidden="true">
+      stroke-linecap="round" stroke-linejoin="round"
+      class="w-12 h-12 sm:w-14 sm:h-14 text-red-600/20 flex-shrink-0 relative" aria-hidden="true">
       <line x1="12" y1="1" x2="12" y2="23"></line>
       <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
     </svg>
   </div>
 
   <!-- PIX -->
-  <div class="bg-white rounded-xl p-4 shadow-sm border-t-4 border-success hover:shadow-md transition-shadow">
+  <div class="fc-glass rounded-2xl p-4 border-t-4 border-emerald-500 hover:shadow-md transition-shadow">
     <div class="flex items-center justify-between mb-2 gap-2">
       <h3 class="font-bold text-gray-700 text-sm">PIX</h3>
-      <span class="text-[10px] font-black px-2 py-1 rounded bg-success-light text-success">
+      <span
+        class="text-[10px] font-black px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70">
         {{ r.qtdPix }}x
       </span>
     </div>
@@ -112,10 +121,10 @@
   </div>
 
   <!-- Cartão -->
-  <div class="bg-white rounded-xl p-4 shadow-sm border-t-4 border-info hover:shadow-md transition-shadow">
+  <div class="fc-glass rounded-2xl p-4 border-t-4 border-sky-500 hover:shadow-md transition-shadow">
     <div class="flex items-center justify-between mb-2 gap-2">
       <h3 class="font-bold text-gray-700 text-sm">Cartão</h3>
-      <span class="text-[10px] font-black px-2 py-1 rounded bg-info-light text-info">
+      <span class="text-[10px] font-black px-2 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200/70">
         {{ r.qtdCartao }}x
       </span>
     </div>
@@ -125,10 +134,10 @@
   </div>
 
   <!-- Dinheiro -->
-  <div class="bg-white rounded-xl p-4 shadow-sm border-t-4 border-primary-500 hover:shadow-md transition-shadow">
+  <div class="fc-glass rounded-2xl p-4 border-t-4 border-red-600 hover:shadow-md transition-shadow">
     <div class="flex items-center justify-between mb-2 gap-2">
       <h3 class="font-bold text-gray-700 text-sm">Dinheiro</h3>
-      <span class="text-[10px] font-black px-2 py-1 rounded bg-primary-50 text-primary-700">
+      <span class="text-[10px] font-black px-2 py-1 rounded-full bg-red-50 text-red-700 border border-red-200/70">
         {{ r.qtdDinheiro }}x
       </span>
     </div>
@@ -139,7 +148,7 @@
 
   <!-- Gaveta -->
   <div
-    class="bg-warning-light rounded-xl p-4 border border-warning/30 shadow-sm flex flex-col gap-3 md:col-span-2 lg:col-span-3">
+    class="bg-amber-50/80 rounded-2xl p-4 border border-amber-200/70 shadow-sm flex flex-col gap-3 md:col-span-2 lg:col-span-3">
     <div class="flex flex-col items-center text-center">
       <p class="text-amber-800 font-bold text-[11px] uppercase tracking-wider mb-1">
         Total Físico na Gaveta
@@ -150,7 +159,7 @@
     </div>
 
     <button type="button" (click)="fechar.emit()" [disabled]="isProcessando()"
-      class="w-full bg-danger hover:bg-red-700 text-white px-4 py-3 rounded-lg font-bold shadow-sm transition-all active:scale-95 text-sm flex items-center justify-center gap-2 touch-manipulation min-h-[48px] disabled:opacity-50">
+      class="w-full bg-red-600 hover:bg-red-700 text-white px-4 py-3 rounded-xl font-bold shadow-md shadow-red-600/20 transition-all active:scale-95 text-sm flex items-center justify-center gap-2 touch-manipulation min-h-[48px] disabled:opacity-50">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
         stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true">
         <rect x="3" y="11" width="18" height="11" rx="2"></rect>

@@ -1,0 +1,19 @@
+.circle-pulse {
+  animation: pulseSoft 1.8s ease-in-out infinite;
+}
+
+.circle-bounce {
+  animation: bounceIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes pulseSoft {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.5);
+  }
+  50% {
+    transform: scale(1.02);
+    box-shadow: 0 0 0 12px rgba(245, 158, 11, 0);
+  }
+}

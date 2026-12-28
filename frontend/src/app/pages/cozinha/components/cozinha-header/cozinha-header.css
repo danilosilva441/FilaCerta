@@ -1,0 +1,3 @@
+.cozinha-top-container {
+  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+}

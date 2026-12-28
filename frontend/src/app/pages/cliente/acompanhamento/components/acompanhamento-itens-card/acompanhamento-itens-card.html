@@ -1,0 +1,82 @@
+    <section class="w-full bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+      <button
+        type="button"
+        (click)="toggle()"
+        class="w-full min-h-[44px] flex items-center justify-between gap-3 pb-2 border-b border-gray-100 hover:border-gray-200 bg-transparent cursor-pointer touch-manipulation select-none transition-colors"
+        [attr.aria-expanded]="expandido()"
+        aria-controls="lista-itens-acompanhamento"
+      >
+        <h2 class="font-bold text-gray-700 text-sm uppercase tracking-wide">Resumo dos itens</h2>
+
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="w-5 h-5 flex-shrink-0 text-gray-400 transition-transform duration-300 ease-out"
+          [class.rotate-180]="expandido()"
+          aria-hidden="true"
+        >
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+
+      <div
+        id="lista-itens-acompanhamento"
+        class="overflow-hidden transition-all duration-300 ease-out"
+        [class]="expandido() ? 'space-y-3 pt-3 max-h-[2000px] opacity-100' : 'max-h-0 pt-0 opacity-0'"
+        [attr.aria-hidden]="!expandido()"
+      >
+        @for (item of itens(); track item.id) {
+          <div class="flex justify-between items-center gap-2">
+            <span class="text-gray-800 font-medium text-sm sm:text-base min-w-0 truncate">
+              {{ item.quantidade }}x {{ item.nomeProduto }}
+            </span>
+
+            <span class="flex-shrink-0">
+              @switch (item.status) {
+                @case ('ENTREGUE') {
+                  <span
+                    class="px-2 py-1 rounded-md font-bold text-[10px] uppercase tracking-wide inline-block bg-success-light text-success"
+                  >
+                    Entregue
+                  </span>
+                }
+                @case ('PRONTO') {
+                  <span
+                    class="px-2 py-1 rounded-md font-bold text-[10px] uppercase tracking-wide inline-block bg-success-light text-success"
+                  >
+                    Pronto
+                  </span>
+                }
+                @case ('PREPARANDO') {
+                  <span
+                    class="px-2 py-1 rounded-md font-bold text-[10px] uppercase tracking-wide inline-block bg-warning-light text-warning"
+                  >
+                    Na chapa
+                  </span>
+                }
+                @default {
+                  @if (item.destinoPreparo === 'BALCAO') {
+                    <span
+                      class="px-2 py-1 rounded-md font-bold text-[10px] uppercase tracking-wide inline-block bg-sky-100 text-sky-800"
+                    >
+                      Balcão
+                    </span>
+                  } @else {
+                    <span
+                      class="px-2 py-1 rounded-md font-bold text-[10px] uppercase tracking-wide inline-block bg-gray-100 text-gray-500"
+                    >
+                      Fila
+                    </span>
+                  }
+                }
+              }
+            </span>
+          </div>
+        }
+      </div>
+    </section>

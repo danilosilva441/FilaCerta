@@ -1,0 +1,111 @@
+@let p = pedido();
+
+<article class="fc-glass rounded-xl flex flex-col overflow-hidden border-t-4"
+  [class]="variante() === 'PRONTO' ? 'border-t-emerald-500' : 'border-t-amber-500'">
+
+  <!-- ===== Cabeçalho ===== -->
+  <div class="p-3 border-b border-black/[0.06] flex justify-between items-center gap-2 bg-gray-50/70">
+    <div class="min-w-0 truncate">
+      <span class="font-black text-xl text-gray-900">#{{ p.numero }}</span>
+      <span class="ml-2 font-bold text-gray-600 text-sm">{{ p.nomeCliente }}</span>
+    </div>
+
+    <div
+      class="flex items-center gap-1 text-xs font-bold text-gray-500 bg-white px-2 py-1 rounded-lg shadow-sm border border-black/[0.08] flex-shrink-0">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        class="w-3.5 h-3.5" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <polyline points="12 6 12 12 16 14"></polyline>
+      </svg>
+      {{ p.tempoEspera }}
+    </div>
+  </div>
+
+  <!-- ===== Checklist de itens ===== -->
+  <div class="p-2 flex-1 space-y-2">
+    @for (item of p.itens; track item.itemId) {
+    <div class="flex items-stretch gap-2 w-full">
+
+      <!-- Botão principal do item (marcar como pronto/preparando) -->
+      <button type="button" (click)="aoMarcarItem(item)" [disabled]="item.status === 'PRONTO'"
+        class="flex-1 flex items-center justify-between p-3 rounded-xl transition-all border text-left touch-manipulation select-none min-h-[56px]"
+        [class]="classeItem(item.status)">
+
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Círculo de check -->
+          <div class="w-9 h-9 rounded-full border-2 flex items-center justify-center transition-colors flex-shrink-0"
+            [class]="classeCheck(item.status)">
+            @if (item.status === 'PRONTO') {
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="3" class="w-5 h-5" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            } @else if (item.status === 'PREPARANDO') {
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4"
+              aria-hidden="true">
+              <path
+                d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z">
+              </path>
+            </svg>
+            }
+          </div>
+
+          <!-- Texto do item -->
+          <div class="flex flex-col text-left min-w-0">
+            <span class="font-bold text-gray-900 text-lg leading-snug" [class.line-through]="item.status === 'PRONTO'"
+              [class.text-gray-400]="item.status === 'PRONTO'">
+              {{ item.quantidade }}x {{ item.nomeProduto }}
+            </span>
+
+            @if (item.observacaoItem) {
+            <span
+              class="text-xs text-red-700 font-bold bg-red-50 border border-red-200/70 px-1.5 py-0.5 rounded-full inline-block mt-1 w-fit">
+              OBS: {{ item.observacaoItem }}
+            </span>
+            }
+          </div>
+        </div>
+      </button>
+
+      <!-- Botão cancelar item -->
+      <button type="button" (click)="aoCancelarItem(item)"
+        class="flex-shrink-0 flex items-center justify-center w-12 rounded-xl bg-white border border-black/[0.08] text-red-600 hover:bg-red-50 hover:border-red-200/70 transition-all active:scale-95 touch-manipulation"
+        title="Cancelar Lanche" [attr.aria-label]="'Cancelar ' + item.nomeProduto">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          <line x1="10" y1="11" x2="10" y2="17"></line>
+          <line x1="14" y1="11" x2="14" y2="17"></line>
+        </svg>
+      </button>
+    </div>
+    }
+  </div>
+
+  <!-- ===== Ações inferiores ===== -->
+  <div class="p-3 border-t border-black/[0.06] mt-auto space-y-2">
+
+    @if (variante() === 'PRONTO') {
+    <div
+      class="w-full py-3 bg-emerald-50 border border-emerald-200/70 text-emerald-700 rounded-xl font-bold text-sm flex items-center justify-center gap-2">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        class="w-4 h-4 animate-pulse" aria-hidden="true">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+      </svg>
+      PRONTO — Aguardando caixa
+    </div>
+    }
+
+    <button type="button" (click)="cancelarPedido.emit(pedidoId())"
+      class="w-full py-2.5 min-h-[44px] bg-red-50 text-red-600 hover:bg-red-100 rounded-xl font-bold text-sm transition-colors border border-red-200/70 active:scale-95 touch-manipulation select-none flex items-center justify-center gap-2">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        class="w-4 h-4" aria-hidden="true">
+        <polyline points="3 6 5 6 21 6"></polyline>
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+      </svg>
+      Cancelar Pedido
+    </button>
+  </div>
+</article>

@@ -1,10 +1,16 @@
 <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto"
   role="dialog" aria-modal="true" aria-labelledby="titulo-fechamento">
-  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col max-h-[90dvh]">
-    <!-- Header -->
-    <div class="bg-gray-900 p-5 text-center flex-shrink-0">
+
+  <div class="fc-glass rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col max-h-[90dvh] relative">
+
+    <!-- ===== Header ===== -->
+    <div class="p-5 text-center flex-shrink-0 relative overflow-hidden border-b border-black/[0.06]">
+      <!-- Blob decorativo -->
+      <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-red-100/60 blur-2xl pointer-events-none"
+        aria-hidden="true"></div>
+
       <div
-        class="w-12 h-12 bg-success text-white rounded-full flex items-center justify-center mx-auto mb-3 ring-4 ring-success/20"
+        class="w-12 h-12 bg-emerald-500 text-white rounded-full flex items-center justify-center mx-auto mb-3 ring-4 ring-emerald-500/20 relative"
         aria-hidden="true">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
@@ -12,12 +18,14 @@
           <polyline points="22 4 12 14.01 9 11.01"></polyline>
         </svg>
       </div>
-      <h3 id="titulo-fechamento" class="text-xl font-black text-white">{{ titulo() }}</h3>
-      <p class="text-gray-400 text-sm mt-0.5">{{ subtitulo() }}</p>
+
+      <h3 id="titulo-fechamento" class="text-xl font-black text-gray-900 relative">{{ titulo() }}</h3>
+      <p class="text-gray-500 text-sm mt-0.5 relative">{{ subtitulo() }}</p>
     </div>
 
-    <!-- Corpo -->
-    <div class="p-6 bg-gray-50 space-y-4 overflow-y-auto flex-1">
+    <!-- ===== Corpo ===== -->
+    <div class="p-6 bg-gray-50/70 space-y-4 overflow-y-auto flex-1">
+
       <!-- Detalhes por método -->
       <div class="space-y-2 text-sm">
         <div class="flex justify-between items-center gap-2">
@@ -30,7 +38,8 @@
         <div class="flex justify-between items-center gap-2">
           <span class="text-gray-500 font-medium flex items-center gap-1.5">
             PIX
-            <span class="text-[10px] bg-gray-200 px-1.5 py-0.5 rounded font-bold text-gray-600">
+            <span
+              class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200/70 px-1.5 py-0.5 rounded-full font-bold">
               {{ resumo().qtdPix }}x
             </span>
           </span>
@@ -42,7 +51,8 @@
         <div class="flex justify-between items-center gap-2">
           <span class="text-gray-500 font-medium flex items-center gap-1.5">
             Cartão
-            <span class="text-[10px] bg-gray-200 px-1.5 py-0.5 rounded font-bold text-gray-600">
+            <span
+              class="text-[10px] bg-sky-50 text-sky-700 border border-sky-200/70 px-1.5 py-0.5 rounded-full font-bold">
               {{ resumo().qtdCartao }}x
             </span>
           </span>
@@ -54,7 +64,8 @@
         <div class="flex justify-between items-center gap-2">
           <span class="text-gray-500 font-medium flex items-center gap-1.5">
             Dinheiro
-            <span class="text-[10px] bg-gray-200 px-1.5 py-0.5 rounded font-bold text-gray-600">
+            <span
+              class="text-[10px] bg-red-50 text-red-700 border border-red-200/70 px-1.5 py-0.5 rounded-full font-bold">
               {{ resumo().qtdDinheiro }}x
             </span>
           </span>
@@ -64,13 +75,13 @@
         </div>
       </div>
 
-      <div class="border-t border-dashed border-gray-300"></div>
+      <div class="border-t border-dashed border-black/[0.08]"></div>
 
       <!-- Faturamento + Ticket Médio -->
       <div class="space-y-1.5 text-sm">
         <div class="flex justify-between items-center">
           <span class="text-gray-600 font-bold uppercase tracking-wider">Faturamento Final</span>
-          <span class="text-lg font-black text-primary-600 tabular-nums">
+          <span class="text-lg font-black text-red-600 tabular-nums">
             R$ {{ resumo().faturamentoTotal | number: '1.2-2' }}
           </span>
         </div>
@@ -93,18 +104,18 @@
       </div>
 
       <!-- Gaveta -->
-      <div class="bg-warning-light border border-warning/30 p-4 rounded-xl text-center">
-        <p class="text-xs font-bold text-gray-700 uppercase tracking-widest mb-1">
+      <div class="bg-amber-50 border border-amber-200/70 p-4 rounded-xl text-center">
+        <p class="text-xs font-bold text-amber-800 uppercase tracking-widest mb-1">
           Dinheiro em Gaveta
         </p>
-        <p class="text-2xl font-black text-gray-900 tabular-nums">
+        <p class="text-2xl font-black text-amber-900 tabular-nums">
           R$ {{ resumo().totalEmGaveta | number: '1.2-2' }}
         </p>
       </div>
 
       <!-- Top 5 Produtos do Turno -->
       @if (resumo().topProdutos?.length) {
-      <div class="bg-white rounded-xl border border-gray-200 p-3.5">
+      <div class="bg-white rounded-xl border border-black/[0.08] p-3.5">
         <p class="text-[11px] font-black uppercase tracking-wider text-gray-500 mb-2">
           Mais vendidos do turno
         </p>
@@ -112,7 +123,7 @@
           @for (prod of resumo().topProdutos!; track prod.nomeProduto) {
           <div class="flex items-center justify-between text-xs gap-2">
             <span class="text-gray-700 font-semibold truncate">
-              <span class="text-primary-600 font-black mr-1">{{ prod.quantidadeVendida }}x</span>
+              <span class="text-red-600 font-black mr-1">{{ prod.quantidadeVendida }}x</span>
               {{ prod.nomeProduto }}
             </span>
             <span class="font-bold text-gray-800 tabular-nums whitespace-nowrap">
@@ -125,15 +136,15 @@
       }
     </div>
 
-    <!-- Rodapé -->
-    <div class="p-4 bg-white border-t border-gray-100 flex-shrink-0 space-y-2">
+    <!-- ===== Rodapé ===== -->
+    <div class="p-4 bg-white border-t border-black/[0.06] flex-shrink-0 space-y-2">
       <button type="button" (click)="copiarResumoWhatsApp()"
-        class="w-full py-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 font-bold text-sm hover:bg-emerald-100 active:scale-95 transition-all touch-manipulation">
+        class="w-full py-3 rounded-xl border border-emerald-200/70 bg-emerald-50 text-emerald-800 font-bold text-sm hover:bg-emerald-100 active:scale-95 transition-all touch-manipulation">
         {{ copiado() ? 'Resumo copiado!' : 'Copiar resumo para WhatsApp' }}
       </button>
 
       <button type="button" (click)="confirmar.emit()"
-        class="w-full py-3.5 bg-gray-900 text-white rounded-xl font-bold text-base hover:bg-black active:scale-95 transition-all touch-manipulation min-h-[52px]">
+        class="w-full py-3.5 bg-red-600 text-white rounded-xl font-bold text-base hover:bg-red-700 shadow-md shadow-red-600/20 active:scale-95 transition-all touch-manipulation min-h-[52px]">
         {{ textoBotao() }}
       </button>
     </div>

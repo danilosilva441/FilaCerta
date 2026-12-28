@@ -1,0 +1,358 @@
+<div
+  class="carrinho-backdrop fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm"
+  (click)="fechar.emit()" role="presentation">
+  <div (click)="$event.stopPropagation()"
+    class="carrinho-modal bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden overscroll-contain"
+    role="dialog" aria-modal="true" aria-labelledby="titulo-carrinho">
+    <!-- Header -->
+    <div class="p-4 sm:p-5 flex justify-between items-center gap-3 border-b border-gray-100 flex-shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="flex items-center gap-1.5 flex-shrink-0" aria-hidden="true">
+          <span
+            class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black transition-all duration-300 bg-primary-600 text-white shadow-md shadow-primary-600/30">
+            1
+          </span>
+          <span class="w-6 h-0.5 rounded-full transition-colors duration-300"
+            [class]="etapaAtual() >= 2 ? 'bg-primary-500' : 'bg-gray-200'"></span>
+          <span
+            class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-black transition-all duration-300"
+            [class]="
+                  etapaAtual() >= 2
+                    ? 'bg-primary-600 text-white shadow-md shadow-primary-600/30'
+                    : 'bg-gray-200 text-gray-500'
+                ">
+            2
+          </span>
+        </div>
+
+        <h3 id="titulo-carrinho" class="text-lg sm:text-xl font-black text-gray-800 truncate">
+          {{ etapaAtual() === 1 ? 'Seu Pedido' : 'Identificação' }}
+        </h3>
+      </div>
+
+      <button type="button" (click)="fechar.emit()" aria-label="Fechar"
+        class="w-10 h-10 flex-shrink-0 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 active:scale-95 transition-all touch-manipulation select-none">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="p-4 sm:p-5 overflow-y-auto overscroll-contain flex-1 min-h-0">
+      @if (etapaAtual() === 1) {
+      <!-- Etapa 1: Itens -->
+      <div class="carrinho-etapa space-y-4">
+        <div class="space-y-3">
+          @for (item of carrinho(); track item.produto.id) {
+          <div class="p-3 bg-white border border-gray-200 rounded-xl space-y-2.5">
+            <div class="flex justify-between items-start gap-3">
+              <div class="min-w-0 flex-1">
+                <p class="font-bold text-gray-800 text-sm leading-snug">
+                  {{ item.quantidade }}x {{ item.produto.nome }}
+                </p>
+                <p class="text-xs text-gray-500 mt-0.5 tabular-nums">
+                  R$ {{ item.produto.preco * item.quantidade | number: '1.2-2' }}
+                </p>
+              </div>
+
+              <div class="flex items-center gap-1 flex-shrink-0">
+                <button type="button" (click)="removerItem.emit(item.produto)"
+                  [attr.aria-label]="'Remover ' + item.produto.nome"
+                  class="w-8 h-8 rounded-full font-bold flex items-center justify-center transition-all active:scale-90 touch-manipulation select-none bg-gray-100 text-gray-600 hover:bg-gray-200">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"
+                    aria-hidden="true">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </button>
+
+                <span class="w-7 text-center font-bold text-gray-800 tabular-nums">
+                  {{ item.quantidade }}
+                </span>
+
+                <button type="button" (click)="adicionarItem.emit(item.produto)"
+                  [attr.aria-label]="'Adicionar ' + item.produto.nome"
+                  class="w-8 h-8 rounded-full font-bold flex items-center justify-center transition-all active:scale-90 touch-manipulation select-none bg-primary-600 text-white hover:bg-primary-700 shadow-sm shadow-primary-600/20">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"
+                    aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            @if (permiteObservacao(item.produto)) {
+            <div class="pt-2 border-t border-gray-100">
+              <label [for]="'obs-' + item.produto.id"
+                class="block text-[11px] font-bold text-gray-500 mb-1 uppercase tracking-wider">
+                Observação
+              </label>
+              <input [id]="'obs-' + item.produto.id" type="text" [ngModel]="item.observacao" (ngModelChange)="
+                            observacaoChange.emit({ produtoId: item.produto.id, observacao: $event })
+                          " placeholder="Ex: Sem cebola, molho à parte..."
+                class="input-mobile-safe w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-primary-400 focus:ring-1 focus:ring-primary-400 transition-all"
+                enterkeyhint="next" />
+            </div>
+            }
+          </div>
+          }
+        </div>
+
+        <div class="flex justify-between items-center bg-gray-50 p-4 rounded-xl border border-gray-200">
+          <span class="font-bold text-gray-600 uppercase tracking-wider text-xs sm:text-sm">
+            Total
+          </span>
+          <span class="text-xl sm:text-2xl font-black text-primary-600 tabular-nums">
+            R$ {{ total() | number: '1.2-2' }}
+          </span>
+        </div>
+      </div>
+      } @else {
+      <!-- Etapa 2: Identificação -->
+      <div class="carrinho-etapa space-y-4">
+        <div class="flex justify-between items-center bg-primary-50 border border-primary-100 rounded-xl px-4 py-3">
+          <p class="text-xs font-bold text-primary-700 uppercase tracking-wider">
+            {{ totalItens() }} {{ totalItens() === 1 ? 'item' : 'itens' }}
+          </p>
+          <p class="text-lg font-black text-primary-700 tabular-nums">
+            R$ {{ total() | number: '1.2-2' }}
+          </p>
+        </div>
+
+        <!-- Nome -->
+        <div class="space-y-2">
+          <label for="nome-cliente" class="block text-sm font-bold text-gray-700">
+            Como devemos te chamar? <span class="text-danger">*</span>
+          </label>
+          <input #campoNome id="nome-cliente" type="text" [ngModel]="nomeCliente()"
+            (ngModelChange)="aoAlterarNome($event)" placeholder="Seu nome ou como devemos lhe chamar"
+            autocomplete="given-name" enterkeyhint="done" (keydown.enter)="aoConfirmar()"
+            class="input-mobile-safe w-full px-4 py-3 border rounded-xl font-semibold focus:ring-2 transition-all outline-none"
+            [class]="
+                    nomeInvalidoVisivel()
+                      ? 'border-danger focus:ring-danger focus:border-danger bg-danger-light animate-shake'
+                      : 'border-gray-300 bg-gray-50 focus:ring-primary-500 focus:border-primary-500'
+                  " />
+          @if (nomeInvalidoVisivel()) {
+          <p class="text-danger text-xs font-bold flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            Informe seu nome (mínimo 2 letras) para o pedido!
+          </p>
+          }
+        </div>
+
+        <!-- Onde vai comer -->
+        <div class="space-y-2">
+          <label class="block text-sm font-bold text-gray-700">Onde você vai comer?</label>
+          <div class="flex gap-2 bg-gray-100 p-1 rounded-xl">
+            <button type="button" (click)="tipoPedidoChange.emit('COMER_AQUI')"
+              [attr.aria-pressed]="tipoPedido() === 'COMER_AQUI'"
+              class="flex-1 py-3 px-3 rounded-lg font-bold text-sm transition-all touch-manipulation select-none flex items-center justify-center gap-2"
+              [class]="
+                      tipoPedido() === 'COMER_AQUI'
+                        ? 'bg-white text-primary-700 shadow-sm ring-1 ring-primary-100'
+                        : 'text-gray-500'
+                    ">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">
+                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path>
+                <path d="M7 2v20"></path>
+                <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"></path>
+              </svg>
+              <span>Comer Aqui</span>
+            </button>
+
+            <button type="button" (click)="tipoPedidoChange.emit('LEVAR')"
+              [attr.aria-pressed]="tipoPedido() === 'LEVAR'"
+              class="flex-1 py-3 px-3 rounded-lg font-bold text-sm transition-all touch-manipulation select-none flex items-center justify-center gap-2"
+              [class]="
+                      tipoPedido() === 'LEVAR'
+                        ? 'bg-white text-primary-700 shadow-sm ring-1 ring-primary-100'
+                        : 'text-gray-500'
+                    ">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
+              </svg>
+              <span>Levar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Forma de pagamento -->
+        <div class="space-y-2">
+          <label class="block text-sm font-bold text-gray-700">Como prefere pagar?</label>
+          <div class="grid grid-cols-3 gap-2 sm:gap-3">
+            <button type="button" (click)="formaPagamentoChange.emit('PIX')"
+              [attr.aria-pressed]="formaPagamento() === 'PIX'"
+              class="border-2 rounded-xl p-3 flex flex-col items-center gap-1.5 transition-all touch-manipulation select-none min-h-[80px] active:bg-gray-50"
+              [class]="
+                      formaPagamento() === 'PIX'
+                        ? 'border-primary-500 bg-primary-50 text-primary-700 shadow-sm ring-1 ring-primary-100'
+                        : 'border-gray-200 text-gray-600'
+                    ">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" class="w-6 h-6"
+                aria-hidden="true">
+                <path
+                  d="M11.917 11.71a2.046 2.046 0 0 1-1.454-.602l-2.1-2.1a.4.4 0 0 0-.551 0l-2.108 2.108a2.044 2.044 0 0 1-1.454.602h-.414l2.66 2.66c.83.83 2.177.83 3.007 0l2.667-2.668h-.253z" />
+                <path
+                  d="M4.25 4.282c.55 0 1.066.214 1.454.602l2.108 2.108a.39.39 0 0 0 .552 0l2.1-2.1a2.044 2.044 0 0 1 1.453-.602h.253L9.503 1.623a2.127 2.127 0 0 0-3.007 0l-2.66 2.66h.414z" />
+                <path
+                  d="m14.377 6.496-1.612-1.612a.307.307 0 0 1-.114.023h-.733c-.379 0-.75.154-1.017.422l-2.1 2.1a1.005 1.005 0 0 1-1.425 0L5.268 5.32a1.448 1.448 0 0 0-1.018-.422h-.9a.306.306 0 0 1-.109-.021L1.623 6.496c-.83.83-.83 2.177 0 3.008l1.618 1.618a.305.305 0 0 1 .108-.022h.901c.38 0 .75-.153 1.018-.421L7.375 8.57a1.034 1.034 0 0 1 1.426 0l2.1 2.1c.267.268.638.421 1.017.421h.733c.04 0 .079.01.114.024l1.612-1.612c.83-.83.83-2.178 0-3.008z" />
+              </svg>
+              <span>PIX</span>
+            </button>
+
+            <button type="button" (click)="formaPagamentoChange.emit('CARTAO')"
+              [attr.aria-pressed]="formaPagamento() === 'CARTAO'"
+              class="border-2 rounded-xl p-3 flex flex-col items-center gap-1.5 transition-all touch-manipulation select-none min-h-[80px] active:bg-gray-50"
+              [class]="
+                      formaPagamento() === 'CARTAO'
+                        ? 'border-primary-500 bg-primary-50 text-primary-700 shadow-sm ring-1 ring-primary-100'
+                        : 'border-gray-200 text-gray-600'
+                    ">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6" aria-hidden="true">
+                <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                <line x1="2" y1="10" x2="22" y2="10"></line>
+              </svg>
+              <span>Cartão</span>
+            </button>
+
+            <button type="button" (click)="formaPagamentoChange.emit('DINHEIRO')"
+              [attr.aria-pressed]="formaPagamento() === 'DINHEIRO'"
+              class="border-2 rounded-xl p-3 flex flex-col items-center gap-1.5 transition-all touch-manipulation select-none min-h-[80px] active:bg-gray-50"
+              [class]="
+                      formaPagamento() === 'DINHEIRO'
+                        ? 'border-primary-500 bg-primary-50 text-primary-700 shadow-sm ring-1 ring-primary-100'
+                        : 'border-gray-200 text-gray-600'
+                    ">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6" aria-hidden="true">
+                <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+                <circle cx="12" cy="12" r="2"></circle>
+                <path d="M6 12h.01M18 12h.01"></path>
+              </svg>
+              <span>Dinheiro</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Modo Dono -->
+        @if (isDono()) {
+        <div class="p-4 bg-primary-50 rounded-xl border border-primary-200 space-y-3">
+          <label class="flex items-center gap-1.5 text-sm font-black text-primary-800">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true">
+              <path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7z"></path>
+              <path d="M5 20h14"></path>
+            </svg>
+            Modo Balcão
+          </label>
+
+          <div
+            class="flex items-center justify-between bg-white p-3 rounded-lg border border-primary-100 shadow-sm gap-2">
+            <span class="font-bold text-gray-700 text-xs sm:text-sm">
+              Cliente já pagou?
+            </span>
+
+            <div class="flex bg-gray-100 rounded-lg p-1 gap-1 flex-shrink-0">
+              <button type="button" (click)="jaPagoChange.emit(false)" [attr.aria-pressed]="!jaPago()"
+                class="px-3 sm:px-4 py-2 rounded-md font-bold text-xs transition-all touch-manipulation select-none"
+                [class]="!jaPago() ? 'bg-white shadow text-warning' : 'text-gray-500'">
+                Não
+              </button>
+
+              <button type="button" (click)="jaPagoChange.emit(true)" [attr.aria-pressed]="jaPago()"
+                class="px-3 sm:px-4 py-2 rounded-md font-bold text-xs transition-all touch-manipulation select-none"
+                [class]="jaPago() ? 'bg-success text-white shadow' : 'text-gray-500'">
+                Sim, pagou
+              </button>
+            </div>
+          </div>
+        </div>
+        }
+      </div>
+      }
+    </div>
+
+    <!-- Footer -->
+    <div class="carrinho-footer p-4 sm:p-5 border-t border-gray-100 bg-gray-50 flex-shrink-0">
+      @if (etapaAtual() === 1) {
+      <div class="flex gap-2 sm:gap-3">
+        <button type="button" (click)="fechar.emit()"
+          class="py-3.5 px-4 rounded-xl font-bold text-sm transition-all touch-manipulation select-none min-h-[52px] flex items-center justify-center gap-2 flex-[0.6] active:scale-[0.98] bg-white text-gray-700 border border-gray-300 hover:bg-gray-100">
+          Continuar Comprando
+        </button>
+
+        <button type="button" (click)="proximaEtapa()"
+          class="py-3.5 px-4 rounded-xl font-bold text-sm transition-all touch-manipulation select-none min-h-[52px] flex items-center justify-center gap-2 flex-1 active:scale-[0.98] bg-primary-600 text-white shadow-md shadow-primary-600/25 hover:bg-primary-700">
+          Próximo
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+      } @else {
+      <div class="flex gap-2 sm:gap-3">
+        <button type="button" (click)="voltarEtapa()" [disabled]="isProcessando()"
+          class="py-3.5 px-4 rounded-xl font-bold text-sm transition-all touch-manipulation select-none min-h-[52px] flex items-center justify-center gap-2 flex-[0.6] active:scale-[0.98] bg-white text-gray-700 border border-gray-300 hover:bg-gray-100 disabled:opacity-50">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Voltar
+        </button>
+
+        <button type="button" (click)="aoConfirmar()" [disabled]="isProcessando()"
+          class="py-3.5 px-4 rounded-xl font-bold text-sm transition-all touch-manipulation select-none min-h-[52px] flex items-center justify-center gap-2 flex-1 active:scale-[0.98] bg-success text-white shadow-md shadow-success/25 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed">
+          @if (isProcessando()) {
+          <svg class="w-5 h-5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+            aria-hidden="true">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V0C5.4 0 0 5.4 0 12h4z"></path>
+          </svg>
+          Enviando...
+          } @else if (isModoEdicao()) {
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          Atualizar Pedido
+          } @else if (isModoAcrescimo()) {
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Adicionar à Conta
+          } @else {
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          Confirmar Pedido
+          }
+        </button>
+      </div>
+      }
+    </div>
+  </div>
+</div>

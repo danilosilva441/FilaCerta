@@ -1,37 +1,60 @@
 /* ============================================================
-   STYLES.CSS — Global (apenas tokens, reset e utilitários)
+   STYLES.CSS — Global (tokens, reset, utilitários e animações)
    ============================================================ */
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ============================================================
-   TOKENS DE TEMA
-   ============================================================ */
 @layer base {
   :root {
-    --color-primary-50: #fff1f2;
-    --color-primary-100: #ffe4e6;
-    --color-primary-200: #fecdd3;
-    --color-primary-300: #fda4af;
-    --color-primary-400: #fb7185;
-    --color-primary-500: #ef4444;
-    --color-primary-600: #dc2626;
-    --color-primary-700: #b91c1c;
-    --color-primary-800: #991b1b;
-    --color-primary-900: #7f1d1d;
+    /* Superfícies e texto */
+    --fc-bg: #f8f9fb;
+    --fc-surface: #ffffff;
+    --fc-surface-glass: rgba(255, 255, 255, 0.88);
+    --fc-text: #1f2937;
+    --fc-text-muted: #6b7280;
+    --fc-border: rgba(0, 0, 0, 0.08);
+
+    /* Acento (Branco + Vermelho) */
+    --fc-accent: #dc2626;
+    --fc-accent-hover: #b91c1c;
+    --fc-accent-soft: #fca5a5;
+    --fc-accent-surface: #fef2f2;
+    --fc-accent-glow: rgba(220, 38, 38, 0.22);
+
+    /* Pílula ativa (mesmo DNA da Navbar) */
+    --fc-pill-bg: linear-gradient(180deg, #fee2e2 0%, #fecaca 100%);
+    --fc-pill-border: rgba(220, 38, 38, 0.35);
+    --fc-pill-glow: rgba(220, 38, 38, 0.16);
+
+    /* Sombras & Curvas */
+    --fc-shadow-glass:
+      0 10px 30px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --fc-shadow-card: 0 2px 10px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+    --fc-ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Alturas oficiais da Navbar */
+    --fc-nav-mobile-space: calc(96px + env(safe-area-inset-bottom, 0px));
+    --fc-nav-desktop-height: 64px;
   }
 
   html {
     @apply antialiased;
     -webkit-tap-highlight-color: transparent;
     scroll-behavior: smooth;
+    overflow-x: hidden;
+    overscroll-behavior-y: none;
   }
 
   body {
-    @apply bg-gray-50 text-gray-900 font-sans;
+    background-color: var(--fc-bg);
+    color: var(--fc-text);
+    @apply font-sans;
+    overflow-x: hidden;
     overscroll-behavior-y: none;
+    -webkit-overflow-scrolling: touch;
     -webkit-user-select: none;
     user-select: none;
     position: relative;
@@ -50,12 +73,37 @@
   a {
     @apply touch-manipulation;
   }
+}
 
-  html,
-  body {
-    overflow-x: hidden;
-    overscroll-behavior-y: none;
-    -webkit-overflow-scrolling: touch;
+/* ============================================================
+   COMPONENTES REUTILIZÁVEIS (Design System Fila Certa Glass)
+   ============================================================ */
+@layer components {
+  .fc-glass {
+    background: var(--fc-surface-glass);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--fc-border);
+    box-shadow: var(--fc-shadow-glass);
+  }
+
+  .fc-pill-active {
+    background: var(--fc-pill-bg);
+    border: 1px solid var(--fc-pill-border);
+    color: var(--fc-accent);
+    box-shadow:
+      0 0 12px var(--fc-pill-glow),
+      inset 0 1px 2px rgba(255, 255, 255, 0.8);
+  }
+}
+
+@layer utilities {
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -71,7 +119,7 @@
 }
 
 /* ============================================================
-   ANIMAÇÕES GLOBAIS (usadas por vários componentes)
+   ANIMAÇÕES GLOBAIS
    ============================================================ */
 @keyframes fadeIn {
   from {
@@ -128,12 +176,12 @@
 
 @keyframes slideUp {
   from {
-    transform: translateY(0);
-    opacity: 1;
+    transform: translateY(16px);
+    opacity: 0;
   }
   to {
-    transform: translateY(-16px);
-    opacity: 0;
+    transform: translateY(0);
+    opacity: 1;
   }
 }
 
@@ -161,7 +209,13 @@
 
 /* Reserva espaço para a bottom-nav (mobile) */
 .has-bottom-nav {
-  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: var(--fc-nav-mobile-space);
+}
+
+@media (min-width: 768px) {
+  .has-bottom-nav {
+    padding-bottom: 0;
+  }
 }
 
 /* No desktop, a navbar vira top nav — sem padding extra */

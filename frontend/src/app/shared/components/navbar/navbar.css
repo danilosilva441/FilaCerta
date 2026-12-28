@@ -1,21 +1,23 @@
-/* ============================================================
-   NAVBAR.CSS — 04 Name Pill (Mobile) + Top Glass (Desktop)
-   ============================================================ */
 :host {
-  --nav-accent: #e57373; /* vermelho mais suave */
-  --pill-bg: linear-gradient(180deg, rgba(170, 60, 60, 0.45), rgba(50, 10, 10, 0.55));
-  --pill-border: rgba(229, 115, 115, 0.35); /* borda mais discreta */
-  --pill-glow: rgba(229, 115, 115, 0.22); /* glow mais suave */
+  --nav-bg-glass: var(--fc-surface-glass, rgba(255, 255, 255, 0.88));
+  --nav-text: var(--fc-text, #1f2937);
+  --nav-text-muted: var(--fc-text-muted, #6b7280);
+  --nav-accent: var(--fc-accent, #dc2626);
+  --nav-border: var(--fc-border, rgba(0, 0, 0, 0.08));
+
+  --pill-bg: var(--fc-pill-bg, linear-gradient(180deg, #fee2e2 0%, #fecaca 100%));
+  --pill-border: var(--fc-pill-border, rgba(220, 38, 38, 0.35));
+  --pill-glow: var(--fc-pill-glow, rgba(220, 38, 38, 0.18));
+
   --item-size: 44px;
   --nav-padding: 10px;
   --pill-inset: 6px;
-  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: var(--fc-ease-soft, cubic-bezier(0.4, 0, 0.2, 1));
+
   display: block;
 }
 
-/* ============================================================
-   MOBILE — Name Pill Flutuante
-   ============================================================ */
+/* ===== MOBILE — Name Pill Flutuante ===== */
 .bottom-nav {
   position: fixed;
   left: 0;
@@ -41,22 +43,24 @@
   align-items: center;
   justify-content: center;
   padding: var(--nav-padding);
-  background: rgba(20, 15, 15, 0.82); /* fundo mais escuro */
+  background: var(--nav-bg-glass);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border-radius: 18px; /* borda mais quadrada */
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  border: 1px solid var(--nav-border);
   box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.75),
-    inset 0 1px 1px rgba(255, 255, 255, 0.12);
+    0 10px 30px rgba(0, 0, 0, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
   pointer-events: auto;
+  transition: box-shadow 0.3s var(--ease-soft);
 }
 
 .bottom-nav-logo {
   display: none;
 }
 
-/* Pílula que envolve o item ativo */
+/* ===== NAME PILL ===== */
 .name-pill {
   position: absolute;
   top: var(--pill-inset);
@@ -66,22 +70,45 @@
   box-sizing: border-box;
   background: var(--pill-bg);
   border: 1px solid var(--pill-border);
-  border-radius: 14px; /* pílula mais quadrada */
+  border-radius: 14px;
   box-shadow:
-    0 0 10px var(--pill-glow),
-    0 4px 12px rgba(0, 0, 0, 0.55),
-    inset 0 1px 2px rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+    0 0 12px var(--pill-glow),
+    0 4px 12px rgba(220, 38, 38, 0.12),
+    inset 0 1px 2px rgba(255, 255, 255, 0.8);
   z-index: 1;
-  transition:
-    left 0.45s var(--ease-soft),
-    width 0.45s var(--ease-soft);
   pointer-events: none;
-  will-change: left, width;
+  transition:
+    transform 0.42s cubic-bezier(0.34, 1.2, 0.64, 1),
+    width 0.32s cubic-bezier(0.4, 0, 0.2, 1) 0.12s;
+  will-change: transform, width;
 }
 
-/* Grade dos itens no mobile */
+.name-pill.is-running {
+  transition: transform 0.42s cubic-bezier(0.34, 1.2, 0.64, 1);
+}
+
+.name-pill.is-settling {
+  transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.name-pill::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent 0%, rgba(220, 38, 38, 0.25) 50%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+  filter: blur(6px);
+  z-index: -1;
+}
+
+.name-pill.is-running::before {
+  opacity: 1;
+}
+
+/* ===== ITENS ===== */
 .nav-items {
   position: relative;
   display: flex;
@@ -108,7 +135,10 @@
   flex: 0 0 auto;
 }
 
-/* Link / Botão */
+.bottom-nav-item-dropdown {
+  position: relative;
+}
+
 .nav-item {
   position: relative;
   appearance: none;
@@ -123,11 +153,11 @@
   min-width: var(--item-size);
   cursor: pointer;
   text-decoration: none;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--nav-text-muted);
   border-radius: 22px;
   z-index: 2;
   transition:
-    color 0.3s ease,
+    color 0.3s var(--ease-soft),
     padding 0.4s var(--ease-soft),
     gap 0.4s var(--ease-soft);
   -webkit-tap-highlight-color: transparent;
@@ -135,7 +165,7 @@
 }
 
 .nav-item:hover:not(.active) {
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--nav-text);
 }
 
 .nav-item svg {
@@ -156,12 +186,11 @@
   opacity: 0;
   transform: translateX(-6px);
   transition:
-    opacity 0.3s ease,
+    opacity 0.3s var(--ease-soft),
     transform 0.35s var(--ease-soft);
   pointer-events: none;
 }
 
-/* Item ativo */
 .nav-item.active {
   color: var(--nav-accent);
   padding: 0 18px 0 14px;
@@ -177,95 +206,13 @@
   transform: scale(1.05);
 }
 
-/* Texto não ativo não ocupa espaço (evita vazamento) */
 .nav-item:not(.active) .item-label {
   width: 0;
   margin: 0;
   overflow: hidden;
 }
 
-/* ============================================================
-   DROPDOWN MENU
-   ============================================================ */
-.bottom-nav-item-dropdown {
-  position: relative;
-}
-
-.dropdown-menu {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 14px);
-  width: 14rem;
-  background-color: #ffffff;
-  border-radius: 0.875rem;
-  box-shadow:
-    0 14px 28px -5px rgba(0, 0, 0, 0.22),
-    0 4px 10px -2px rgba(0, 0, 0, 0.1);
-  z-index: 50;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid #f3f4f6;
-  pointer-events: auto;
-  animation: dropdownFadeIn 0.15s ease-out;
-}
-
-.dropdown-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.875rem 1rem;
-  font-size: 14px;
-  font-weight: 700;
-  color: #374151;
-  text-decoration: none;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid #f3f4f6;
-  width: 100%;
-  text-align: left;
-  transition: background-color 0.15s;
-  cursor: pointer;
-}
-
-.dropdown-item:last-child {
-  border-bottom: none;
-}
-
-.dropdown-item:hover {
-  background-color: #f3f4f6;
-  color: #111827;
-}
-
-.dropdown-item-danger {
-  color: #dc2626;
-}
-
-.dropdown-item-danger:hover {
-  background-color: #fef2f2;
-  color: #b91c1c;
-}
-
-.dropdown-icon {
-  width: 1.125rem;
-  height: 1.125rem;
-  flex-shrink: 0;
-}
-
-@keyframes dropdownFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* ============================================================
-   DESKTOP (>= 768px) — Top Glass Sticky
-   ============================================================ */
+/* ===== DESKTOP (>= 768px) — Top Glass Branco ===== */
 @media (min-width: 768px) {
   .bottom-nav {
     position: sticky;
@@ -276,12 +223,12 @@
     display: block;
     padding: 0;
     pointer-events: auto;
-    background: linear-gradient(180deg, rgba(17, 24, 39, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    color: #ffffff;
-    box-shadow: 0 4px 12px -2px rgba(255, 255, 255, 0.25);
+    background: var(--nav-bg-glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--nav-border);
+    color: var(--nav-text);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
   }
 
   .bottom-nav-inner {
@@ -310,21 +257,19 @@
   .bottom-nav-logo {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    color: #ffffff;
+    gap: 0.625rem;
     text-decoration: none;
     cursor: pointer;
-    border-radius: 0.5rem;
+    border-radius: 0.75rem;
     padding: 0.25rem 0.5rem;
     margin-left: -0.5rem;
-    transition: background-color 0.15s;
+    transition: background-color 0.18s var(--ease-soft);
   }
 
   .bottom-nav-logo:hover {
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: #fef2f2;
   }
 
-  /* Esconde a pílula no desktop */
   .name-pill {
     display: none;
   }
@@ -352,15 +297,15 @@
     padding: 0.5rem 1rem;
     min-height: 44px;
     border-radius: 14px;
-    color: rgba(255, 255, 255, 0.75);
+    color: var(--nav-text-muted);
     transition:
-      background-color 0.18s ease,
-      color 0.18s ease;
+      background-color 0.2s var(--ease-soft),
+      color 0.2s var(--ease-soft);
   }
 
   .nav-item:hover {
-    background-color: rgba(255, 255, 255, 0.397);
-    color: #ffffff;
+    background-color: #fef2f2;
+    color: var(--nav-accent);
   }
 
   .nav-item svg {
@@ -369,20 +314,19 @@
   }
 
   .nav-item.active svg {
-    opacity: 1;
     transform: none;
   }
 
   .nav-item.active,
   .nav-item.desktop-nav-active {
-    background-color: rgba(223, 20, 20, 0.15);
+    background: var(--pill-bg);
+    border: 1px solid var(--pill-border);
     color: var(--nav-accent);
+    box-shadow: 0 2px 8px var(--pill-glow);
   }
 
   .item-label {
     font-size: 14px;
-    text-transform: none;
-    letter-spacing: 0;
     color: inherit;
     opacity: 1;
     transform: none;
@@ -393,17 +337,13 @@
     transform: none;
     width: auto;
   }
+}
 
-  .dropdown-menu {
-    bottom: auto;
-    top: calc(100% + 0.5rem);
-  }
-
-  @media (min-width: 768px) {
-    .nav-item.active,
-    .nav-item.desktop-nav-active {
-      background-color: rgba(229, 115, 115, 0.15);
-      color: var(--nav-accent);
-    }
+@media (prefers-reduced-motion: reduce) {
+  .name-pill,
+  .nav-item,
+  .nav-item svg,
+  .item-label {
+    transition: none;
   }
 }

@@ -1,0 +1,15 @@
+.page-cozinha {
+  background-color: var(--fc-bg);
+  @apply min-h-dvh font-sans antialiased relative;
+  padding-bottom: var(--fc-nav-mobile-space);
+}
+
+.cozinha-content {
+  @apply p-4 max-w-7xl mx-auto;
+}
+
+@media (min-width: 768px) {
+  .page-cozinha {
+    padding-bottom: 2rem;
+  }
+}
