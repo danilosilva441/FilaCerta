@@ -21,3 +21,13 @@ springdoc:
 logging:
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+filacerta:
+  cozinha:
+    capacidade-chapa: ${CAPACIDADE_CHAPA:4}
+    tempo-padrao-item-minutos: ${TEMPO_PADRAO_ITEM_MINUTOS:6}
+  push:
+    enabled: ${WEB_PUSH_ENABLED:true}
+    public-key: ${VAPID_PUBLIC_KEY:}
+    private-key: ${VAPID_PRIVATE_KEY:}
+    subject: ${VAPID_SUBJECT:mailto:contato@dssystech.com}

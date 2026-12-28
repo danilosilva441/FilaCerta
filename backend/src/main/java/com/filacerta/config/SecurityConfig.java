@@ -51,6 +51,10 @@ public class SecurityConfig {
 						// <-- AQUI ESTÁ A CHAVE: Liberando QUALQUER ação do Cliente sobre Pedidos
 						.requestMatchers("/api/pedidos/**").permitAll()
 
+						.requestMatchers(HttpMethod.GET, "/api/push/public-key").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/push/subscriptions").permitAll()
+						.requestMatchers(HttpMethod.DELETE, "/api/push/subscriptions").permitAll()
+
 						.requestMatchers(HttpMethod.GET, "/api/caixa/atual").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/categorias").permitAll()
 

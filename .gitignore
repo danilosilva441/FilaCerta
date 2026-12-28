@@ -1,1 +1,39 @@
+# Variáveis de ambiente e chaves
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Backend (Java / Maven / Spring Boot)
+backend/target/
+*.jar
+*.war
+*.log
+
+# Frontend (Angular / Node)
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/browser/
+frontend/.angular/
+frontend/coverage/
+
+# Bancos locais (H2 / SQLite)
+*.db
+*.db-wal
+*.db-shm
+*.mv.db
+*.trace.db
+
+# IDEs e Sistema Operacional
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

@@ -20,6 +20,7 @@ import { ModalService } from '../../../core/services/modal.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PedidoService } from '../../../core/services/pedido.service';
 import { WebsocketService } from '../../../core/services/websocket.service';
+import { PushNotificationService } from '../../../core/services/push-notification.service';
 
 interface WakeLockSentinelLike {
   released?: boolean;
@@ -60,6 +61,7 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
   private readonly websocketService = inject(WebsocketService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly router = inject(Router);
+  private readonly pushService = inject(PushNotificationService);
 
   // ====== Signals ======
   readonly pedido = signal<PedidoResponse | null>(null);
@@ -67,6 +69,8 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
   readonly erroRede = signal(false);
   readonly alertasAtivos = this.audioService.audioDesbloqueado;
   readonly telaMantidaAcesa = signal(false);
+  readonly pushAtivo = this.pushService.pushAtivo;
+  readonly isIosSemPwa = this.pushService.isIosSemPwa();
 
   // ====== Computed ======
   readonly filaInfo = computed(() => this.pedido()?.filaInfo ?? null);
@@ -110,6 +114,7 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
       this.codigoAcompanhamento = codigo;
       this.carregarMarcosDisparados(codigo);
       this.carregarPedido();
+      void this.pushService.ativarPushParaPedido(codigo, true);
 
       this.websocketService.pedidos$
         .pipe(debounceTime(150), takeUntilDestroyed(this.destroyRef))
@@ -130,13 +135,23 @@ export class AcompanhamentoComponent implements OnInit, OnDestroy {
 
   // ====== Alertas Sonoros + Wake Lock ======
   async ativarAlertas(): Promise<void> {
-    const ok = await this.audioService.desbloquear(true);
+    const somOk = await this.audioService.desbloquear(true);
     await this.ativarWakeLock();
 
-    if (ok) {
+    let resultadoPush = 'INDISPONIVEL';
+    if (this.codigoAcompanhamento) {
+      resultadoPush = await this.pushService.ativarPushParaPedido(this.codigoAcompanhamento);
+    }
+
+    if (resultadoPush === 'ATIVADO') {
       this.notificationService.sucesso(
-        'Alertas ativados!',
-        'Deixe o volume alto. Avisaremos conforme sua vez chegar.',
+        'Alertas e notificações ativados!',
+        'Você será avisado mesmo se bloquear a tela. Deixe o volume alto.',
+      );
+    } else if (somOk) {
+      this.notificationService.sucesso(
+        'Alertas sonoros ativados!',
+        'Deixe o volume alto e a tela aberta para ouvir os avisos da fila.',
       );
     }
     this.cdr.detectChanges();

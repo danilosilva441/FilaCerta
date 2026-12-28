@@ -196,10 +196,10 @@
   }
   }
 
-  <!-- -------- BANNER DE ALERTAS SONOROS + VOLUME ALTO -------- -->
+  <!-- -------- BANNER DE ALERTAS SONOROS + WEB PUSH -------- -->
   @if (!isFinalizado() && p.status !== 'PRONTO') {
   <section class="w-full max-w-md mx-auto mb-4">
-    @if (!alertasAtivos()) {
+    @if (!alertasAtivos() && !pushAtivo()) {
     <div class="rounded-2xl bg-gray-900 text-white p-4 shadow-md space-y-3">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center flex-shrink-0"
@@ -211,17 +211,24 @@
           </svg>
         </div>
         <div class="min-w-0">
-          <p class="text-sm font-black">Ative o aviso sonoro da fila</p>
+          <p class="text-sm font-black">Ative os avisos da fila</p>
           <p class="text-xs text-gray-300 mt-0.5 leading-relaxed">
-            Deixe o <strong>volume do celular alto</strong>. Vamos avisar quando faltarem 2
-            pedidos, quando você for o próximo, ao ir pra chapa e quando ficar pronto.
+            Deixe o <strong>volume do celular alto</strong>. Avisaremos quando faltarem 2
+            pedidos, quando você for o próximo, ao ir pra chapa e quando ficar pronto — mesmo
+            com a tela bloqueada.
           </p>
+          @if (isIosSemPwa) {
+          <p class="text-[11px] text-amber-300 mt-1.5">
+            No iPhone, para receber com a tela apagada, toque em Compartilhar → Adicionar à
+            Tela de Início.
+          </p>
+          }
         </div>
       </div>
 
       <button type="button" (click)="ativarAlertas()"
         class="w-full py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-gray-950 font-black text-sm active:scale-95 transition-all touch-manipulation">
-        Ativar Som e Manter Tela Acesa
+        Ativar Som e Notificações
       </button>
     </div>
     } @else {
@@ -229,17 +236,25 @@
       class="flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5">
       <div class="min-w-0">
         <p class="text-xs font-black text-emerald-900">
+          @if (pushAtivo()) {
+          Avisos ativos (inclusive em 2º plano)
+          } @else {
           Alertas sonoros ativos • Deixe o volume alto
+          }
         </p>
-        @if (telaMantidaAcesa()) {
         <p class="text-[11px] font-medium text-emerald-700">
+          @if (pushAtivo()) {
+          Deixe o volume alto — pode bloquear a tela tranquilamente
+          } @else if (telaMantidaAcesa()) {
           Tela mantida acesa automaticamente
+          } @else {
+          Mantenha esta aba aberta para ouvir os alertas
+          }
         </p>
-        }
       </div>
-      <button type="button" (click)="testarSomAlerta()"
+      <button type="button" (click)="alertasAtivos() ? testarSomAlerta() : ativarAlertas()"
         class="px-2.5 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-100 active:scale-95 flex-shrink-0 touch-manipulation">
-        Testar som
+        {{ alertasAtivos() ? 'Testar som' : 'Ativar som' }}
       </button>
     </div>
     }

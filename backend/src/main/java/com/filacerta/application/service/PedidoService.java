@@ -40,6 +40,9 @@ import com.filacerta.infrastructure.repository.ItemPedidoRepository;
 import com.filacerta.infrastructure.repository.PedidoRepository;
 import com.filacerta.infrastructure.repository.ProdutoRepository;
 
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -53,6 +56,7 @@ public class PedidoService {
 	private final SimpMessagingTemplate messagingTemplate;
 	private final CaixaDiarioRepository caixaDiarioRepository;
 	private final FilaEstimativaService filaEstimativaService;
+	private final WebPushService webPushService;
 
 	@Retryable(retryFor = ObjectOptimisticLockingFailureException.class, maxAttempts = 3, backoff = @Backoff(delay = 200))
 	@Transactional
@@ -503,5 +507,16 @@ public class PedidoService {
 	private void notificarAtualizacao() {
 		messagingTemplate.convertAndSend("/topic/pedidos", "ATUALIZOU");
 		messagingTemplate.convertAndSend("/topic/caixa", "ATUALIZOU");
+
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCommit() {
+					webPushService.notificarMudancasNaFilaAsync();
+				}
+			});
+		} else {
+			webPushService.notificarMudancasNaFilaAsync();
+		}
 	}
 }
