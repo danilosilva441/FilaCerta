@@ -34,8 +34,8 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: dados.body,
-    icon: '/favicon.ico',
-    badge: '/favicon.ico',
+    icon: '/icon-192.png',
+    badge: '/badge-72.png',
     tag: dados.tag,
     renotify: true,
     requireInteraction: dados.marco === 'PRONTO',

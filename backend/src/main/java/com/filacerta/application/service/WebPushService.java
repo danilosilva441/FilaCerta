@@ -30,6 +30,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import nl.martijndwars.webpush.Notification;
 import nl.martijndwars.webpush.PushService;
+import nl.martijndwars.webpush.Urgency;
 
 @Slf4j
 @Service
@@ -185,11 +186,14 @@ public class WebPushService {
 
             byte[] payloadBytes = objectMapper.writeValueAsString(payloadMap).getBytes(StandardCharsets.UTF_8);
 
-            Notification notification = new Notification(
-                    sub.getEndpoint(),
-                    sub.getP256dh(),
-                    sub.getAuth(),
-                    payloadBytes);
+            Notification notification = Notification.builder()
+                    .endpoint(sub.getEndpoint())
+                    .userPublicKey(sub.getP256dh())
+                    .userAuth(sub.getAuth())
+                    .payload(payloadBytes)
+                    .ttl(300) // Expira em 5 min (evita entregar aviso velho se o cliente ficar offline)
+                    .urgency(Urgency.HIGH) // Pede entrega imediata ao FCM mesmo com tela apagada
+                    .build();
 
             HttpResponse response = pushService.send(notification);
             int status = response.getStatusLine().getStatusCode();
@@ -226,7 +230,8 @@ public class WebPushService {
         if (anterior == atual) {
             return false;
         }
-        // Permite notificar novamente se um pedido PRONTO recebeu acréscimo (voltou pra NA_CHAPA) e ficou PRONTO de novo
+        // Permite notificar novamente se um pedido PRONTO recebeu acréscimo (voltou pra
+        // NA_CHAPA) e ficou PRONTO de novo
         if (anterior == MarcoFila.PRONTO && atual == MarcoFila.NA_CHAPA) {
             return true;
         }
@@ -245,11 +250,11 @@ public class WebPushService {
 
     private String tituloPorMarco(Integer numero, MarcoFila marco) {
         return switch (marco) {
-            case CHEGANDO_PERTO -> "Pedido #" + numero + " — Quase sua vez!";
-            case PROXIMO -> "Pedido #" + numero + " — Você é o próximo!";
-            case NA_CHAPA -> "Pedido #" + numero + " — Na chapa agora!";
-            case PRONTO -> "Pedido #" + numero + " PRONTO!";
-            default -> "Fila Certa — Pedido #" + numero;
+            case CHEGANDO_PERTO -> "#" + numero + " • Quase sua vez!";
+            case PROXIMO -> "#" + numero + " • Você é o próximo!";
+            case NA_CHAPA -> "#" + numero + " • Na chapa!";
+            case PRONTO -> "#" + numero + " • PRONTO!";
+            default -> "Fila Certa • #" + numero;
         };
     }
 

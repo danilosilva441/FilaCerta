@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a1a2e" />
+      <stop offset="100%" stop-color="#16213e" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff6b35" />
+      <stop offset="100%" stop-color="#f7c948" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+
+
+  <path d="M216 144 Q206 122 220 104" fill="none" stroke="#ff6b35" stroke-width="11" stroke-linecap="round" opacity="0.85" />
+  <path d="M256 136 Q246 112 260 94" fill="none" stroke="#f7c948" stroke-width="11" stroke-linecap="round" opacity="0.9" />
+  <path d="M296 144 Q286 122 300 104" fill="none" stroke="#ff6b35" stroke-width="11" stroke-linecap="round" opacity="0.85" />
+
+
+  <circle cx="256" cy="284" r="112" fill="#ff6b35" fill-opacity="0.12" stroke="url(#accent)" stroke-width="14" />
+  <circle cx="256" cy="284" r="82" fill="none" stroke="#f7c948" stroke-width="6" opacity="0.45" />
+
+
+  <path d="M206 256 H222 C238 256 244 267 244 284 C244 301 238 312 222 312 H206 Z M305 264 C301 257 294 256 287 256 C276 256 269 261 269 270 C269 279 276 282 288 284 C300 286 307 290 307 299 C307 308 299 312 288 312 C279 312 272 310 268 304" fill="none" stroke="url(#accent)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+
+
+  <g stroke="#f7c948" stroke-linecap="round" fill="none">
+    <line x1="76" y1="186" x2="76" y2="250" stroke-width="10" />
+    <line x1="94" y1="186" x2="94" y2="250" stroke-width="10" />
+    <line x1="112" y1="186" x2="112" y2="250" stroke-width="10" />
+    <path d="M76 250 Q94 274 112 250" stroke-width="10" />
+    <line x1="94" y1="264" x2="94" y2="386" stroke-width="14" />
+  </g>
+
+
+  <g fill="#f7c948" stroke="#f7c948" stroke-linecap="round">
+    <path d="M414 184 C440 194 442 252 414 274 Z" stroke-width="4" />
+    <line x1="418" y1="268" x2="418" y2="386" stroke-width="14" />
+  </g>
+</svg>
